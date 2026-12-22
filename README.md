@@ -5,6 +5,7 @@ See where the nine planets are at any moment, in both **Thirukanitha** and **Vak
 | Tab | What it does |
 |---|---|
 | Sky now | The planets over a temple at any date, time and place. The South Indian chart beside it moves too: the gold **La** badge travels round the edge with the lagnam, and planets glide into the next rasi. Drag the slider or press play over a day, month or year. On "Now" everything follows the real clock. |
+| Rasi popup | Tap any rasi, on the sky page or a birth chart: its lord and where he is now, nakshatras with their lords, the planets in it (nakshatra, padam, nakshatra lord, friendship) and the planets looking at it. Chart colours show uchcham, aatchi, natpu, samam, pagai and neecham. |
 | Dasha bukthi | Birth date, time and place give rasi, nakshatra, lagnam and the 120-year dasha, bukthi and antaram. |
 | Planets study | A card for each planet (day, colour, rasis, nakshatras, uchcham, gem, temple and more) and a quiz. |
 | Friends and enemies | Tap a planet to see its friends and enemies. Compare any two and read the story behind them. |

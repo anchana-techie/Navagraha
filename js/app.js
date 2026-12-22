@@ -20,15 +20,55 @@
   function bindSys(again) { $$('[data-sys]').forEach(b => b.onclick = () => { st.sys = b.dataset.sys; store.set('sys', st.sys); again(); $(`[data-sys=${st.sys}]`)?.focus(); }); }
 
   const AREA = ['1/2', '1/3', '1/4', '2/4', '3/4', '4/4', '4/3', '4/2', '4/1', '3/1', '2/1', '1/1'];
-  function rasiChart(c, mid) {
-    return `<div class="chart">${RASI.map((r, i) => `<div style="grid-area:${AREA[i]}"${c.asc.sign === i ? ' class="lag"' : ''}><small>${T(r)}${c.asc.sign === i ? ` (${L('La', 'ல')})` : ''}</small>${Engine.KEYS.filter(k => c.planets[k].sign === i).map(k => `<span title="${dm(c.planets[k].deg)}">${name(k)}</span>`).join('<br>')}</div>`).join('')}<div class="mid">${mid}</div></div>`;
+  /* ---------- Planet places and the rasi popup ---------- */
+  const PLACE = { U: ['Uchcham', 'உச்சம்'], O: ['Aatchi', 'ஆட்சி'], F: ['Natpu', 'நட்பு'], N: ['Samam', 'சமம்'], E: ['Pagai', 'பகை'], D: ['Neecham', 'நீசம்'] };
+  const MEANS = { U: ['exalted, strongest', 'மிக வலிமை'], O: ['own house', 'சொந்த வீடு'], F: ['friend’s house', 'நட்பு வீடு'], N: ['neutral house', 'சம வீடு'], E: ['enemy’s house', 'பகை வீடு'], D: ['debilitated, weakest', 'வலிமை குறைவு'] };
+  const MARK = { U: '▲', O: '■', F: '+', N: '=', E: '−', D: '▼' };
+  const mark = p => `<em aria-hidden="true">${MARK[p]}</em>`;
+  const lordOf = sign => Object.keys(P).find(k => P[k].rules.includes(sign));
+  /** What kind of place a rasi is for a planet. Uchcham and neecham come first, then own house, then friendship with the lord. */
+  function placeOf(k, sign) {
+    const p = P[k];
+    return p.exalt && p.exalt[0] === sign ? 'U' : p.fall === sign ? 'D' : p.rules.includes(sign) ? 'O' : SEES[k][lordOf(sign)];
   }
+  const badge = p => `<span class="badge p${p}">${mark(p)} ${T(PLACE[p])}</span>`;
+  const nth = n => ta ? `${n}-ஆம்` : n + (n === 3 ? 'rd' : 'th');
+  const sees = (k, o) => L(`${name(k)} sees ${name(o)} as ${{ F: 'a friend', N: 'neutral', E: 'an enemy' }[SEES[k][o]]}.`, `${name(k)} → ${name(o)}: ${T(REL[SEES[k][o]])}.`);
+  function openRasi(i) {
+    if (playing) { stop(); drawSky(); }
+    const { c, label } = shown, lord = lordOf(i), dlg = $('#rasiDialog'), at = c.planets[lord], house = (i - c.asc.sign + 12) % 12 + 1;
+    const here = Engine.KEYS.filter(k => c.planets[k].sign === i).sort((x, y) => c.planets[x].deg - c.planets[y].deg);
+    const stars = [];
+    for (let q = i * 9; q < i * 9 + 9; q++) { const n = q >> 2, l = stars[stars.length - 1]; if (l && l.n === n) l.to = q % 4 + 1; else stars.push({ n, from: q % 4 + 1, to: q % 4 + 1, start: (q - i * 9) * 10 / 3 }); }
+    const looking = Engine.KEYS.flatMap(k => (P[k].looks || '').split(',').filter(Boolean).map(Number).filter(n => (c.planets[k].sign + n - 1) % 12 === i).map(n => ({ k, n })));
+    const planet = k => {
+      const p = c.planets[k], pl = placeOf(k, i), nl = Engine.ORDER[p.nak % 9], node = x => x === 'Ra' || x === 'Ke';
+      const why = pl === 'U' ? L(`Uchcham in ${T(RASI[i])}, highest at ${P[k].exalt[1]}°.`, `${T(RASI[i])} ராசியில் உச்சம்; ${P[k].exalt[1]}°-ல் பரம உச்சம்.`) : pl === 'D' ? L(`Neecham in ${T(RASI[i])}, lowest at ${P[k].exalt[1]}°.`, `${T(RASI[i])} ராசியில் நீசம்; ${P[k].exalt[1]}°-ல் பரம நீசம்.`) : pl === 'O' ? L(`${name(k)} rules this rasi.`, `இது ${name(k)} ஆளும் ராசி.`) : sees(k, lord);
+      const also = (pl === 'U' || pl === 'D') ? (lord === k ? L(' It is also his own house.', ' இது சொந்த வீடும் கூட.') : ' ' + sees(k, lord)) : '';
+      const rel = nl === k ? `<span class="pO">${L('own nakshatra', 'சொந்த நட்சத்திரம்')}</span>` : SEES[k][nl] ? `<span class="p${SEES[k][nl]}">${mark(SEES[k][nl])} ${L({ F: 'friend’s nakshatra', N: 'neutral nakshatra', E: 'enemy’s nakshatra' }[SEES[k][nl]], { F: 'நட்பு', N: 'சம', E: 'பகை' }[SEES[k][nl]] + ' நட்சத்திரம்')}</span>` : `<span class="soft">${L(`friendship with ${name(nl)} is not in the classical list`, 'இவருடனான உறவு பழைய பட்டியலில் இல்லை')}</span>`;
+      return `<li><div class="top">${Art.icon(k, 30)}<b>${name(k)}</b><span>${dm(p.deg)}${p.retro ? ', ' + L('vakram', 'வக்ரம்') : ''}</span>${badge(pl)}</div><p>${why}${also}${node(k) ? ` <span class="soft">${L('(Commonly taught; traditions differ.)', '(பொதுவாகச் சொல்லப்படுவது; மரபுக்கு மரபு மாறும்.)')}</span>` : ''}</p><p>${L('Nakshatra', 'நட்சத்திரம்')}: <b>${T(NAK[p.nak])}, ${L('padam', 'பாதம்')} ${p.pada}</b>. ${L('Lord', 'அதிபதி')}: <b>${name(nl)}</b>, ${rel}.</p></li>`;
+    };
+    dlg.innerHTML = `<div class="bar2"><button class="plain" data-go="${(i + 11) % 12}" aria-label="${L('Previous rasi', 'முந்தைய ராசி')}: ${T(RASI[(i + 11) % 12])}">‹</button><h2 id="rt" tabindex="-1">${T(RASI[i])}</h2><button class="plain" data-go="${(i + 1) % 12}" aria-label="${L('Next rasi', 'அடுத்த ராசி')}: ${T(RASI[(i + 1) % 12])}">›</button><button class="x" data-close aria-label="${L('Close', 'மூடு')}">✕</button></div>
+      <p class="soft">${esc(label)}<br>${house === 1 ? L('This is the lagnam, the 1st house.', 'இதுவே லக்னம், 1-ஆம் வீடு.') : L(`House ${house} from the lagnam.`, `லக்னத்திலிருந்து ${house}-ஆம் வீடு.`)}</p>
+      <h3>${L('Rasi lord', 'ராசி அதிபதி')}</h3><div class="lord">${Art.icon(lord, 44)}<div><b>${name(lord)}</b><br>${at.sign === i ? L('is at home in this rasi now.', 'இப்போது இதே ராசியில் இருக்கிறார்.') : `${L('is now in', 'இப்போது')} ${T(RASI[at.sign])}${L('', ' ராசியில்')} ${dm(at.deg)}`} ${badge(placeOf(lord, at.sign))}</div></div>
+      <h3>${L('Planets here', 'இங்குள்ள கிரகங்கள்')}</h3>${here.length ? `<ul class="here2">${here.map(planet).join('')}</ul>` : `<p>${L('No planet is in this rasi at this time.', 'இந்த நேரத்தில் இந்த ராசியில் கிரகம் இல்லை.')}</p>`}
+      <h3>${L('Nakshatras in this rasi', 'இந்த ராசியின் நட்சத்திரங்கள்')}</h3><table><thead><tr><th>${L('Nakshatra', 'நட்சத்திரம்')}</th><th>${L('Lord', 'அதிபதி')}</th><th>${L('Here', 'இங்கே')}</th></tr></thead><tbody>${stars.map(x => `<tr><td><b>${T(NAK[x.n])}</b><small>${L('padam', 'பாதம்')} ${x.from === x.to ? x.from : `${x.from}–${x.to}`}, ${L('from', '')} ${dm(x.start)}${L('', ' முதல்')}</small></td><td>${Art.icon(Engine.ORDER[x.n % 9], 16)}${name(Engine.ORDER[x.n % 9])}</td><td>${here.filter(k => c.planets[k].nak === x.n).map(name).join(', ') || '–'}</td></tr>`).join('')}</tbody></table>
+      <h3>${L('Planets looking at this rasi', 'இந்த ராசியைப் பார்க்கும் கிரகங்கள்')}</h3>${looking.length ? `<ul class="look">${looking.map(({ k, n }) => `<li>${Art.icon(k)}<b>${name(k)}</b> ${L('from', '')} ${T(RASI[c.planets[k].sign])}${L('', ' ராசியிலிருந்து')}, ${nth(n)} ${L('paarvai', 'பார்வை')}</li>`).join('')}</ul>` : `<p>${L('No planet is looking at this rasi.', 'எந்தக் கிரகமும் பார்க்கவில்லை.')}</p>`}
+      <p class="note">${L('Rahu and Ketu’s paarvai is left out because traditions differ.', 'ராகு, கேதுவின் பார்வை மரபுக்கு மரபு மாறுவதால் சேர்க்கப்படவில்லை.')}</p>`;
+    $$('[data-go]', dlg).forEach(b => b.onclick = () => openRasi(+b.dataset.go));
+    $('[data-close]', dlg).onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0; $('#rt').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest?.('.south .box'); if (b) openRasi(+b.dataset.r); });
+  $('#rasiDialog').addEventListener('click', e => { if (e.target.id === 'rasiDialog') { const q = e.target.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) e.target.close(); } });
 
   /* ---------- South Indian chart that moves ---------- */
   const ABBR = { Su: ['Su', 'சூ'], Mo: ['Ch', 'சந்'], Ma: ['Se', 'செ'], Me: ['Bu', 'பு'], Ju: ['Gu', 'கு'], Ve: ['Sk', 'சு'], Sa: ['Sa', 'சனி'], Ra: ['Ra', 'ரா'], Ke: ['Ke', 'கே'] };
   const CELL = AREA.map(a => a.split('/').map(x => x - 1));   // [row, column] of each rasi, from Mesham
   function southFrame() {
-    return `<div class="south">${RASI.map((x, i) => `<div class="box" data-r="${i}" style="top:${CELL[i][0] * 25}%;left:${CELL[i][1] * 25}%"><small>${T(x)}</small></div>`).join('')}<div class="centre"></div>${Engine.KEYS.map(k => `<div class="gr" data-g="${k}">${Art.icon(k, 13)}<b></b><i></i></div>`).join('')}<div class="lagna" aria-hidden="true">${L('La', 'ல')}</div></div>`;
+    return `<div class="south">${RASI.map((x, i) => `<button type="button" class="box" data-r="${i}" style="top:${CELL[i][0] * 25}%;left:${CELL[i][1] * 25}%"><small>${T(x)}</small></button>`).join('')}<div class="centre"></div>${Engine.KEYS.map(k => `<div class="gr" data-g="${k}">${Art.icon(k, 13)}<em></em><b></b><i></i></div>`).join('')}<div class="lagna" aria-hidden="true">${L('La', 'ல')}</div></div>
+      <div class="legend"><div>${Object.keys(PLACE).map(p => `<span class="p${p}">${mark(p)} ${T(PLACE[p])}</span>`).join('')}</div>${L('Tap a rasi to see its lord, nakshatras and planets.', 'ஒரு ராசியைத் தொட்டு அதிபதி, நட்சத்திரங்கள், கிரகங்களைப் பாருங்கள்.')}</div>`;
   }
   /** Where a longitude falls on the outer edge of the chart, in percent. Corner boxes turn halfway, at 15 degrees. */
   function rim(p) {
@@ -39,9 +79,16 @@
     if (p.sign === 8) return f < .5 ? [25 - h * 25, 100] : [0, 100 - (h - 1) * 25];
     return r === 0 ? [x + f * 25, 0] : c === 3 ? [100, y + f * 25] : r === 3 ? [x + 25 - f * 25, 100] : [0, y + 25 - f * 25];
   }
-  function southDraw(c, mid) {
+  let shown = null;   // the chart on screen, for the popup
+  function southDraw(c, mid, label) {
+    shown = { c, label };
     const box = $('.south'), cell = box.clientWidth / 4;
-    $$('.box', box).forEach((b, i) => b.classList.toggle('lag', i === c.asc.sign));
+    box.classList.toggle('small', cell < 118);
+    if (!box.dataset.drawn) { box.dataset.drawn = 1; box.classList.add('still'); setTimeout(() => box.classList.remove('still'), 60); }   // no fly-in on the first draw
+    $$('.box', box).forEach((b, i) => {
+      b.classList.toggle('lag', i === c.asc.sign);
+      b.setAttribute('aria-label', `${T(RASI[i])}${i === c.asc.sign ? ', ' + L('lagnam', 'லக்னம்') : ''}: ${Engine.KEYS.filter(k => c.planets[k].sign === i).map(k => `${name(k)} (${T(PLACE[placeOf(k, i)])})`).join(', ') || L('no planets', 'கிரகம் இல்லை')}. ${L('Show details', 'விவரம்')}`);
+    });
     $('.centre', box).innerHTML = mid;
     const [lx, ly] = rim(c.asc), lag = $('.lagna', box);
     // sit just outside the edge, so the rasi name stays readable
@@ -53,10 +100,11 @@
       here.forEach((k, n) => {
         const e = $(`[data-g=${k}]`, box), p = c.planets[k];
         e.style.transform = `translate(${CELL[i][1] * cell + 5 + (many ? (n % 2) * (cell / 2 - 3) : 0)}px, ${CELL[i][0] * cell + 20 + (many ? n >> 1 : n) * step}px)`;
+        const pl = placeOf(k, i);
+        e.className = 'gr p' + pl; $('em', e).textContent = MARK[pl];
         $('b', e).textContent = many ? T(ABBR[k]) : name(k); $('i', e).textContent = many ? '' : Math.floor(p.deg) + '°';
-        e.classList.remove('tight'); const room = many ? cell / 2 : cell - 6;
-        if (e.offsetWidth > room) { e.classList.add('tight'); if (e.offsetWidth > room) $('i', e).textContent = ''; }
-        e.title = `${name(k)} ${T(RASI[i])} ${dm(p.deg)}${p.retro ? ', ' + L('vakram', 'வக்ரம்') : ''}`;
+        const room = many ? cell / 2 : cell - 5;
+        if (e.offsetWidth > room) { e.classList.add('tight'); if (e.offsetWidth > room) $('i', e).textContent = ''; if (e.offsetWidth > room) e.classList.add('tiny'); }
       });
     }
   }
@@ -120,12 +168,12 @@
     $('#place').textContent = st.place.name.split(',')[0];
     const box = $('.when'), W = document.documentElement.clientWidth, wide = W >= 1240;
     $('.stage').classList.toggle('wide', wide);
-    const s = Art.sky(W, c, { east: L('East', 'கிழக்கு'), west: L('West', 'மேற்கு'), alt: `${L('Above the horizon', 'வானில்')}: ${up.map(name).join(', ')}. ${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}: ${down.map(name).join(', ')}.` }, box.offsetTop + box.offsetHeight, wide ? 440 : 0);
+    const s = Art.sky(W, c, { east: L('East', 'கிழக்கு'), west: L('West', 'மேற்கு'), alt: `${L('Above the horizon', 'வானில்')}: ${up.map(name).join(', ')}. ${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}: ${down.map(name).join(', ')}.` }, box.offsetTop + box.offsetHeight, wide ? 466 : 0);
     $('.draw').innerHTML = s.svg;
     if ($('#d').value !== st.d) $('#d').value = st.d;
     if ($('#t').value !== st.t) $('#t').value = st.t;
     const [v, max] = slider(), g = $('#range'); g.max = max; g.value = v; g.setAttribute('aria-valuetext', span === 'day' ? st.t : st.d);
-    southDraw(c, `<b>${star(c.planets.Mo)}</b><span>${tithi(c.tithi)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span><span>${dm(c.asc.deg)}</span><span class="soft">${T(SYS[st.sys])}</span>`);
+    southDraw(c, `<b>${star(c.planets.Mo)}</b><span>${tithi(c.tithi)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span><span>${dm(c.asc.deg)}</span><span class="soft">${T(SYS[st.sys])}</span>`, `${fmt(date, st.place.tz)}, ${st.t}, ${st.place.name.split(',')[0]}. ${T(SYS[st.sys])}`);
     const cell = p => `<td>${T(RASI[p.sign])} ${dm(p.deg)}<small>${star(p)}${p.retro ? `, ${L('vakram', 'வக்ரம்')}` : ''}</small></td>`;
     $('#table').innerHTML = `<h2>${L('Both panchangams together', 'இரண்டு பஞ்சாங்கங்களும் சேர்த்து')}</h2><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${T(SYS.tk)}</th><th>${T(SYS.vakya)}</th></tr></thead><tbody>${Engine.KEYS.map(k => { const x = a.planets[k], y = b.planets[k], df = x.sign !== y.sign; return `<tr${df ? ' class="diff"' : ''}><td><b>${Art.icon(k)}${name(k)}</b>${df ? `<br><span class="tag">${L('different rasi', 'வேறு ராசி')}</span>` : ''}</td>${cell(x)}${cell(y)}</tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L('Vakya here is calculated with the traditional method, not copied from a printed almanac. Expect small differences: a few days for a slow planet’s peyarchi, and several hours for Chandran’s nakshatra. For a temple date or a muhurtham, use the printed panchangam.', 'இங்குள்ள வாக்கியம் பாரம்பரிய முறையில் கணக்கிடப்பட்டது; அச்சிட்ட பஞ்சாங்கத்திலிருந்து எடுக்கப்பட்டதல்ல. சிறு வேறுபாடுகள் இருக்கலாம்: பெயர்ச்சியில் சில நாட்கள், சந்திரனின் நட்சத்திரத்தில் பல மணி நேரம். கோவில் தேதிக்கும் முகூர்த்தத்திற்கும் அச்சிட்ட பஞ்சாங்கத்தைப் பாருங்கள்.')}</p>`;
@@ -197,12 +245,13 @@
     const wide = $('#out').clientWidth, gap = Math.round(Math.abs(all.tk.list[0].end - all.vakya.list[0].end) / 864e5 / 30.44), other = st.sys === 'tk' ? 'vakya' : 'tk', oc = all[other].c;
     $('#out').innerHTML = `<hr style="border:0;border-top:1px solid #4d4150;margin:18px 0"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><h2>${b.name ? esc(b.name) : L('Birth chart', 'ஜாதகம்')}</h2>${sysTabs()}</div>
       <p class="soft">${fmt(birth, tz)}, ${esc(b.t)}, ${esc(b.place.name)}</p>
-      <div class="two"><div>${rasiChart(c, `<b>${T(RASI[c.planets.Mo.sign])}</b><span>${star(c.planets.Mo)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span>`)}</div>
+      <div class="two"><div>${southFrame()}</div>
       <div>${nowBox}<p>${L('Dasha balance at birth', 'பிறக்கும்போது தசை இருப்பு')}: <b>${name(list[0].lord)}, ${years(list[0].end - +birth)}</b></p>
       <p>${T(SYS[other])}: ${T(RASI[oc.planets.Mo.sign])}, ${star(oc.planets.Mo)}. ${oc.planets.Mo.nak === c.planets.Mo.nak ? `${L('Its dasha dates differ by about', 'அதன் தசை தேதிகளின் வித்தியாசம் சுமார்')} ${gap} ${L('months.', 'மாதங்கள்.')}` : L('The nakshatra itself is different, so the dashas are different too.', 'நட்சத்திரமே மாறுவதால் தசைகளும் மாறும்.')}</p>
       <p class="note">${L('Vakya dasha dates here are approximate. Even 15 minutes in the birth time moves the dates by weeks, so check the birth time first.', 'இங்குள்ள வாக்கிய தசை தேதிகள் தோராயமானவை. பிறந்த நேரத்தில் 15 நிமிட மாற்றமும் தேதிகளை வாரக்கணக்கில் நகர்த்தும்; முதலில் நேரத்தைச் சரிபார்க்கவும்.')}</p></div></div>
       <div class="life"><h2>${L('The whole dasha life', 'முழு தசை வாழ்க்கை')}</h2><div class="bar">${list.map((x, i) => `<button data-m="${i}" aria-pressed="${i === sel}" title="${name(x.lord)}" aria-label="${name(x.lord)} ${fmt(x.start, tz)} – ${fmt(x.end, tz)}" style="flex:${(x.end - x.start) / total} 1 0;background:${P[x.lord].c[1]};color:${P[x.lord].ink}">${(x.end - x.start) / total * wide > [...name(x.lord)].length * (wide < 700 ? 7.4 : 10) + 6 ? name(x.lord) : ''}</button>`).join('')}${cur >= 0 ? `<div class="here" style="left:${(now - +birth) / total * 100}%"><span>${L('Today', 'இன்று')}</span></div>` : ''}</div></div>
       <div id="tree">${list.map((x, i) => tree(x, i, i === cur, i === sel, now, tz)).join('')}</div>`;
+    southDraw(c, `<b>${T(RASI[c.planets.Mo.sign])}</b><span>${star(c.planets.Mo)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span>`, `${b.name ? b.name + ', ' : ''}${fmt(birth, tz)}, ${b.t}. ${T(SYS[st.sys])}`);
     bindSys(dashaOut);
     $$('[data-m]').forEach(n => n.onclick = () => { st.sel = +n.dataset.m; $$('[data-m]').forEach(o => o.setAttribute('aria-pressed', o === n)); $$('#tree>details').forEach((d, i) => d.open = i === st.sel); $(`#tree>details:nth-child(${st.sel + 1})`).scrollIntoView({ block: 'nearest' }); });
   }
@@ -325,7 +374,7 @@
   $('#lang').onclick = () => { ta = !ta; store.set('lang', ta ? 'ta' : 'en'); show(); };
   addEventListener('hashchange', () => show(true));
   let lastW = innerWidth;
-  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; if (tab()[0] === 'sky') drawSky(); else if (tab()[0] === 'friends') friendsPage(); });
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; if (tab()[0] === 'sky') drawSky(); else if (tab()[0] === 'friends') friendsPage(); else if (tab()[0] === 'dasha' && st.birth) dashaOut(); });
   show();
   document.fonts?.ready.then(() => { if (tab()[0] === 'sky') drawSky(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
