@@ -24,33 +24,108 @@
     return `<div class="chart">${RASI.map((r, i) => `<div style="grid-area:${AREA[i]}"${c.asc.sign === i ? ' class="lag"' : ''}><small>${T(r)}${c.asc.sign === i ? ` (${L('La', 'ல')})` : ''}</small>${Engine.KEYS.filter(k => c.planets[k].sign === i).map(k => `<span title="${dm(c.planets[k].deg)}">${name(k)}</span>`).join('<br>')}</div>`).join('')}<div class="mid">${mid}</div></div>`;
   }
 
+  /* ---------- South Indian chart that moves ---------- */
+  const ABBR = { Su: ['Su', 'சூ'], Mo: ['Ch', 'சந்'], Ma: ['Se', 'செ'], Me: ['Bu', 'பு'], Ju: ['Gu', 'கு'], Ve: ['Sk', 'சு'], Sa: ['Sa', 'சனி'], Ra: ['Ra', 'ரா'], Ke: ['Ke', 'கே'] };
+  const CELL = AREA.map(a => a.split('/').map(x => x - 1));   // [row, column] of each rasi, from Mesham
+  function southFrame() {
+    return `<div class="south">${RASI.map((x, i) => `<div class="box" data-r="${i}" style="top:${CELL[i][0] * 25}%;left:${CELL[i][1] * 25}%"><small>${T(x)}</small></div>`).join('')}<div class="centre"></div>${Engine.KEYS.map(k => `<div class="gr" data-g="${k}">${Art.icon(k, 13)}<b></b><i></i></div>`).join('')}<div class="lagna" aria-hidden="true">${L('La', 'ல')}</div></div>`;
+  }
+  /** Where a longitude falls on the outer edge of the chart, in percent. Corner boxes turn halfway, at 15 degrees. */
+  function rim(p) {
+    const [r, c] = CELL[p.sign], f = p.deg / 30, h = f * 2, x = c * 25, y = r * 25;
+    if (p.sign === 11) return f < .5 ? [0, 25 - h * 25] : [(h - 1) * 25, 0];
+    if (p.sign === 2) return f < .5 ? [75 + h * 25, 0] : [100, (h - 1) * 25];
+    if (p.sign === 5) return f < .5 ? [100, 75 + h * 25] : [100 - (h - 1) * 25, 100];
+    if (p.sign === 8) return f < .5 ? [25 - h * 25, 100] : [0, 100 - (h - 1) * 25];
+    return r === 0 ? [x + f * 25, 0] : c === 3 ? [100, y + f * 25] : r === 3 ? [x + 25 - f * 25, 100] : [0, y + 25 - f * 25];
+  }
+  function southDraw(c, mid) {
+    const box = $('.south'), cell = box.clientWidth / 4;
+    $$('.box', box).forEach((b, i) => b.classList.toggle('lag', i === c.asc.sign));
+    $('.centre', box).innerHTML = mid;
+    const [lx, ly] = rim(c.asc), lag = $('.lagna', box);
+    // sit just outside the edge, so the rasi name stays readable
+    const out = v => v < .01 ? ' - 7px' : v > 99.99 ? ' + 7px' : ' + 0px';
+    lag.style.left = `calc(${lx}%${out(lx)})`; lag.style.top = `calc(${ly}%${out(ly)})`;
+    for (let i = 0; i < 12; i++) {
+      const here = Engine.KEYS.filter(k => c.planets[k].sign === i).sort((x, y) => c.planets[x].deg - c.planets[y].deg), many = here.length > 3, rows = many ? Math.ceil(here.length / 2) : here.length;
+      const step = Math.min(23, (cell - 22) / Math.max(1, rows));
+      here.forEach((k, n) => {
+        const e = $(`[data-g=${k}]`, box), p = c.planets[k];
+        e.style.transform = `translate(${CELL[i][1] * cell + 5 + (many ? (n % 2) * (cell / 2 - 3) : 0)}px, ${CELL[i][0] * cell + 20 + (many ? n >> 1 : n) * step}px)`;
+        $('b', e).textContent = many ? T(ABBR[k]) : name(k); $('i', e).textContent = many ? '' : Math.floor(p.deg) + '°';
+        e.classList.remove('tight'); const room = many ? cell / 2 : cell - 6;
+        if (e.offsetWidth > room) { e.classList.add('tight'); if (e.offsetWidth > room) $('i', e).textContent = ''; }
+        e.title = `${name(k)} ${T(RASI[i])} ${dm(p.deg)}${p.retro ? ', ' + L('vakram', 'வக்ரம்') : ''}`;
+      });
+    }
+  }
+
   /* ---------- Sky now ---------- */
   const when = () => Engine.moment(st.d, st.t, st.place.tz);
+  const SPAN = { day: ['Day', 'நாள்'], month: ['Month', 'மாதம்'], year: ['Year', 'வருடம்'] };
+  let span = 'day', live = true, playing = null;
+  const dayMs = d => Date.parse(d + 'T00:00Z'), dayStr = ms => new Date(ms).toISOString().slice(0, 10), pad = n => String(n).padStart(2, '0');
+  const mins = () => +st.t.slice(0, 2) * 60 + +st.t.slice(3);
+  const first = () => span === 'year' ? st.d.slice(0, 4) + '-01-01' : st.d.slice(0, 7) + '-01';
+  /** Slider position and length: minutes of the day, or days of the month or year. */
+  function slider() {
+    if (span === 'day') return [mins(), 1439];
+    const f = first(), y = +f.slice(0, 4), m = +f.slice(5, 7);
+    return [(dayMs(st.d) - dayMs(f)) / 864e5, (span === 'year' ? Date.parse(`${y + 1}-01-01T00:00Z`) - dayMs(f) : Date.UTC(y, m, 1) - dayMs(f)) / 864e5 - 1];
+  }
+  function slideTo(v) {
+    if (span === 'day') st.t = `${pad(Math.floor(v / 60))}:${pad(v % 60)}`;
+    else st.d = dayStr(dayMs(first()) + v * 864e5);
+  }
+  function stop() { clearInterval(playing); playing = null; const b = $('#play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', L('Play', 'இயக்கு')); } $('.stage')?.classList.remove('fast'); }
+  function play() {
+    if (playing) { stop(); drawSky(); return; }
+    setLive(false);
+    $('#play').textContent = '❚❚'; $('#play').setAttribute('aria-label', L('Pause', 'நிறுத்து'));
+    if (span !== 'month') $('.stage').classList.add('fast');
+    playing = setInterval(() => {
+      if (span === 'day') { const m = mins() + 4; if (m > 1439) st.d = dayStr(dayMs(st.d) + 864e5); st.t = `${pad(Math.floor(m % 1440 / 60))}:${pad(m % 60)}`; }
+      else st.d = dayStr(dayMs(st.d) + 864e5);
+      if (st.d > '2399-12-30') return stop();
+      drawSky();
+    }, span === 'day' ? 50 : span === 'month' ? 320 : 70);
+  }
+  function setLive(on) { live = on; $('#now')?.setAttribute('aria-pressed', on); }
+  // Follow the real clock until the person picks another time
+  setInterval(() => { if (!live || document.hidden || tab()[0] !== 'sky' || ['d', 't'].includes(document.activeElement?.id)) return; const o = st.d + st.t; setNow(); if (o !== st.d + st.t) drawSky(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+
   function skyPage() {
-    $('#main').innerHTML = `<section class="scene"><div class="draw"></div>
-      <div class="when"><div class="row"><input class="bare" type="date" id="d" min="1600-01-01" max="2399-12-31" aria-label="${L('Date', 'தேதி')}"><input class="bare" type="time" id="t" aria-label="${L('Time', 'நேரம்')}"><button class="bare" id="place"></button><button class="bare" id="now">${L('Now', 'இப்போது')}</button></div>${sysTabs()}</div>
-      <div class="side l"></div><div class="side r"></div>
-      <label class="slide">${L('Move through the day', 'நாளை நகர்த்து')}<input type="range" id="range" min="0" max="1439" step="1"></label></section>
-      <div class="wrap"><div class="two"><div id="chart"></div><div id="table"></div></div></div>`;
-    $('#d').onchange = e => { if (e.target.value && e.target.validity.valid) { st.d = e.target.value; drawSky(); } };
-    $('#t').onchange = e => { if (e.target.value) { st.t = e.target.value; drawSky(); } };
-    $('#range').oninput = e => { const m = +e.target.value; st.t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; drawSky(); };
-    $('#now').onclick = () => { setNow(); drawSky(); };
-    $('#place').onclick = () => pickPlace(p => { st.place = p; store.set('place', p); drawSky(); });
+    if (live) setNow();
+    $('#main').innerHTML = `<section class="stage"><div class="draw"></div>
+      <div class="when"><div class="row"><input class="bare" type="date" id="d" min="1600-01-01" max="2399-12-31" aria-label="${L('Date', 'தேதி')}"><input class="bare" type="time" id="t" aria-label="${L('Time', 'நேரம்')}"><button class="bare" id="place"></button><button class="bare" id="now" aria-pressed="${live}">${L('Now', 'இப்போது')}</button></div>${sysTabs()}</div>
+      <div id="chart"><h2>${L('South Indian chart', 'தென்னிந்திய ராசிக் கட்டம்')}</h2>${southFrame()}</div>
+      <div class="slide"><button class="go" id="play" aria-label="${L('Play', 'இயக்கு')}">▶</button><input type="range" id="range" min="0" step="1" aria-label="${L('Move through time', 'நேரத்தை நகர்த்து')}"><div class="tabs" role="group" aria-label="${L('Slider covers', 'நகர்த்தும் அளவு')}">${Object.keys(SPAN).map(k => `<button class="tab" data-span="${k}" aria-pressed="${span === k}">${T(SPAN[k])}</button>`).join('')}</div></div></section>
+      <div class="wrap"><div id="table"></div></div>`;
+    const own = f => e => { stop(); setLive(false); f(e); };
+    $('#d').onchange = own(e => { if (e.target.value && e.target.validity.valid) { st.d = e.target.value; drawSky(); } });
+    $('#t').onchange = own(e => { if (e.target.value) { st.t = e.target.value; drawSky(); } });
+    $('#range').oninput = own(e => { slideTo(+e.target.value); drawSky(); });
+    $('#now').onclick = () => { stop(); setNow(); setLive(true); drawSky(); };
+    $('#play').onclick = play;
+    $$('[data-span]').forEach(b => b.onclick = () => { stop(); span = b.dataset.span; $$('[data-span]').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSky(); });
+    $('#place').onclick = () => { stop(); pickPlace(p => { st.place = p; store.set('place', p); if (live) setNow(); drawSky(); }); };
     bindSys(() => { $$('[data-sys]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sys === st.sys)); drawSky(); });
     drawSky();
   }
   function drawSky() {
-    const date = when(), a = Engine.chart('tk', date, st.place.lat, st.place.lon), b = Engine.chart('vakya', date, st.place.lat, st.place.lon), c = st.sys === 'tk' ? a : b;
+    const date = when(), at = s => Engine.chart(s, date, st.place.lat, st.place.lon), a = at('tk'), b = at('vakya'), c = st.sys === 'tk' ? a : b;
     const up = Engine.KEYS.filter(k => c.planets[k].up), down = Engine.KEYS.filter(k => !c.planets[k].up);
     $('#place').textContent = st.place.name.split(',')[0];
-    const box = $('.when'), s = Art.sky(document.documentElement.clientWidth, c, { east: L('East', 'கிழக்கு'), west: L('West', 'மேற்கு'), alt: `${L('Above the horizon', 'வானில்')}: ${up.map(name).join(', ')}. ${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}: ${down.map(name).join(', ')}.` }, box.offsetTop + box.offsetHeight);
+    const box = $('.when'), W = document.documentElement.clientWidth, wide = W >= 1240;
+    $('.stage').classList.toggle('wide', wide);
+    const s = Art.sky(W, c, { east: L('East', 'கிழக்கு'), west: L('West', 'மேற்கு'), alt: `${L('Above the horizon', 'வானில்')}: ${up.map(name).join(', ')}. ${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}: ${down.map(name).join(', ')}.` }, box.offsetTop + box.offsetHeight, wide ? 440 : 0);
     $('.draw').innerHTML = s.svg;
-    $('#d').value = st.d; $('#t').value = st.t;
-    const m = +st.t.slice(0, 2) * 60 + +st.t.slice(3); $('#range').value = m; $('#range').setAttribute('aria-valuetext', st.t);
-    const list = (el, ks, head) => { el.hidden = !s.wide; el.style.top = s.horizon + 30 + 'px'; el.innerHTML = `<h2>${head}</h2>` + ks.map(k => `<div><b>${name(k)}</b><span>${T(RASI[c.planets[k].sign])} ${dm(c.planets[k].deg)}</span></div>`).join(''); };
-    list($('.side.l'), up, L('In the sky', 'வானில்')); list($('.side.r'), down, L('Below the horizon', 'அடிவானத்திற்குக் கீழே'));
-    $('#chart').innerHTML = `<h2 style="margin-bottom:12px">${L('Rasi chart', 'ராசிக் கட்டம்')}</h2>` + rasiChart(c, `<b>${star(c.planets.Mo)}</b><span>${tithi(c.tithi)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])} ${dm(c.asc.deg)}</span><span class="soft">${T(SYS[st.sys])}</span>`);
+    if ($('#d').value !== st.d) $('#d').value = st.d;
+    if ($('#t').value !== st.t) $('#t').value = st.t;
+    const [v, max] = slider(), g = $('#range'); g.max = max; g.value = v; g.setAttribute('aria-valuetext', span === 'day' ? st.t : st.d);
+    southDraw(c, `<b>${star(c.planets.Mo)}</b><span>${tithi(c.tithi)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span><span>${dm(c.asc.deg)}</span><span class="soft">${T(SYS[st.sys])}</span>`);
     const cell = p => `<td>${T(RASI[p.sign])} ${dm(p.deg)}<small>${star(p)}${p.retro ? `, ${L('vakram', 'வக்ரம்')}` : ''}</small></td>`;
     $('#table').innerHTML = `<h2>${L('Both panchangams together', 'இரண்டு பஞ்சாங்கங்களும் சேர்த்து')}</h2><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${T(SYS.tk)}</th><th>${T(SYS.vakya)}</th></tr></thead><tbody>${Engine.KEYS.map(k => { const x = a.planets[k], y = b.planets[k], df = x.sign !== y.sign; return `<tr${df ? ' class="diff"' : ''}><td><b>${Art.icon(k)}${name(k)}</b>${df ? `<br><span class="tag">${L('different rasi', 'வேறு ராசி')}</span>` : ''}</td>${cell(x)}${cell(y)}</tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L('Vakya here is calculated with the traditional method, not copied from a printed almanac. Expect small differences: a few days for a slow planet’s peyarchi, and several hours for Chandran’s nakshatra. For a temple date or a muhurtham, use the printed panchangam.', 'இங்குள்ள வாக்கியம் பாரம்பரிய முறையில் கணக்கிடப்பட்டது; அச்சிட்ட பஞ்சாங்கத்திலிருந்து எடுக்கப்பட்டதல்ல. சிறு வேறுபாடுகள் இருக்கலாம்: பெயர்ச்சியில் சில நாட்கள், சந்திரனின் நட்சத்திரத்தில் பல மணி நேரம். கோவில் தேதிக்கும் முகூர்த்தத்திற்கும் அச்சிட்ட பஞ்சாங்கத்தைப் பாருங்கள்.')}</p>`;
@@ -239,6 +314,7 @@
   function show(move) {
     document.documentElement.lang = ta ? 'ta' : 'en';
     const t = tab();
+    stop();
     $('#nav').innerHTML = TABS.map(x => `<a href="#${x[0]}"${x === t ? ' aria-current="page"' : ''}>${T(x[1])}</a>`).join('');
     $('#nav').setAttribute('aria-label', L('Pages', 'பக்கங்கள்'));
     $('#lang').textContent = ta ? 'English' : 'தமிழ்';

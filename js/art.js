@@ -52,11 +52,11 @@ const Art = (() => {
   }
 
   /** The whole scene. chart comes from Engine.chart. Returns {svg, height, horizon, dayTop}. */
-  function sky(W, chart, L, controls) {
+  function sky(W, chart, L, controls, side = 0) {
     const wide = W >= 1240, phone = W < 700;
-    const R = wide ? Math.min(400, W / 2 - 350) : Math.min(300, (W - (phone ? 66 : 120)) / 2);
-    const bw = phone ? 32 : 60, top = wide ? 132 : controls + 14, hy = top + R + bw / 2 + 12, H = hy + (wide ? 285 : phone ? 172 : 240);
-    const cx = W / 2, ry = phone ? 92 : wide ? 165 : 140, rad = phone ? 12 : Math.max(20, R * .068), fs = phone ? 13.5 : 17;
+    const R = wide ? Math.min(390, (W - side) / 2 - 75) : Math.min(300, (W - (phone ? 66 : 120)) / 2);
+    const bw = phone ? 32 : 60, top = controls + 14, hy = top + R + bw / 2 + 12, H = hy + (wide ? 282 : phone ? 172 : 240);
+    const cx = (W - side) / 2, ry = phone ? 92 : wide ? 165 : 140, rad = phone ? 12 : Math.max(20, R * .068), fs = phone ? 13.5 : 17;
     const c = palette(chart.planets.Su.el), night = Math.max(0, Math.min(1, -Math.sin(chart.planets.Su.el * Math.PI / 180) * 4));
     const pt = (el, r) => { const t = el * Math.PI / 180, y = Math.sin(t); return [cx - r * Math.cos(t), hy - r * y * (y < 0 ? ry / R : 1)]; };
     let s = `<svg width="${W}" height="${f1(H)}" viewBox="0 0 ${W} ${f1(H)}" role="img" aria-label="${L.alt}"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="${c[0]}"/><stop offset=".42" stop-color="${c[1]}"/><stop offset=".78" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient><linearGradient id="wt" x2="0" y2="1"><stop stop-color="${c[4]}"/><stop offset=".35" stop-color="${c[5]}"/><stop offset="1" stop-color="#0B2836"/></linearGradient></defs><rect width="${W}" height="${f1(hy)}" fill="url(#sk)"/><rect y="${f1(hy)}" width="${W}" height="${f1(H - hy)}" fill="url(#wt)"/>`;
@@ -91,7 +91,7 @@ const Art = (() => {
     }
     for (const { o } of placed) s += orb(o.k, o.x, o.y, o.r);
     for (const { o } of placed) s += `<text x="${f1(o.tx)}" y="${f1(o.y + o.r + fs * 1.1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#FFF6E4" stroke="#2A1230" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${P[o.k].n[1]}</text>`;
-    s += `<g font-size="${phone ? 13 : 18}" font-weight="700" fill="#FFF6E4" stroke="#2A1230" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><text x="${phone ? 8 : 48}" y="${f1(wide ? hy - 14 : H - (phone ? 8 : 24))}">${L.east}</text><text x="${W - (phone ? 8 : 48)}" y="${f1(wide ? hy - 14 : H - (phone ? 8 : 24))}" text-anchor="end">${L.west}</text></g></svg>`;
+    s += `<g font-size="${phone ? 13 : 18}" font-weight="700" fill="#FFF6E4" stroke="#2A1230" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><text x="${phone ? 8 : 24}" y="${f1(wide ? hy + 42 : H - (phone ? 8 : 24))}">${L.east}</text><text x="${W - side - (phone ? 8 : 24)}" y="${f1(wide ? hy + 42 : H - (phone ? 8 : 24))}" text-anchor="end">${L.west}</text></g></svg>`;
     return { svg: s, height: H, horizon: hy, wide };
   }
   return { defs, orb, icon, big, sky, gopuram };
