@@ -49,7 +49,7 @@
       return `<li><div class="top">${Art.icon(k, 30)}<b>${name(k)}</b><span>${dm(p.deg)}${p.retro ? ', ' + L('vakram', 'வக்ரம்') : ''}</span>${badge(pl)}</div><p>${why}${also}${node(k) ? ` <span class="soft">${L('(Commonly taught; traditions differ.)', '(பொதுவாகச் சொல்லப்படுவது; மரபுக்கு மரபு மாறும்.)')}</span>` : ''}</p><p>${L('Nakshatra', 'நட்சத்திரம்')}: <b>${T(NAK[p.nak])}, ${L('padam', 'பாதம்')} ${p.pada}</b>. ${L('Lord', 'அதிபதி')}: <b>${name(nl)}</b>, ${rel}.</p></li>`;
     };
     dlg.innerHTML = `<div class="bar2"><button class="plain" data-go="${(i + 11) % 12}" aria-label="${L('Previous rasi', 'முந்தைய ராசி')}: ${T(RASI[(i + 11) % 12])}">‹</button><h2 id="rt" tabindex="-1">${T(RASI[i])}</h2><button class="plain" data-go="${(i + 1) % 12}" aria-label="${L('Next rasi', 'அடுத்த ராசி')}: ${T(RASI[(i + 1) % 12])}">›</button><button class="x" data-close aria-label="${L('Close', 'மூடு')}">✕</button></div>
-      <p class="soft">${esc(label)}<br>${house === 1 ? L('This is the lagnam, the 1st house.', 'இதுவே லக்னம், 1-ஆம் வீடு.') : L(`House ${house} from the lagnam.`, `லக்னத்திலிருந்து ${house}-ஆம் வீடு.`)}</p>
+      <div class="bigfig">${Art.figure(i, 230)}</div><p class="soft mid">${esc(label)}<br>${house === 1 ? L('This is the lagnam, the 1st house.', 'இதுவே லக்னம், 1-ஆம் வீடு.') : L(`House ${house} from the lagnam.`, `லக்னத்திலிருந்து ${house}-ஆம் வீடு.`)}</p>
       <h3>${L('Rasi lord', 'ராசி அதிபதி')}</h3><div class="lord">${Art.icon(lord, 44)}<div><b>${name(lord)}</b><br>${at.sign === i ? L('is at home in this rasi now.', 'இப்போது இதே ராசியில் இருக்கிறார்.') : `${L('is now in', 'இப்போது')} ${T(RASI[at.sign])}${L('', ' ராசியில்')} ${dm(at.deg)}`} ${badge(placeOf(lord, at.sign))}</div></div>
       <h3>${L('Planets here', 'இங்குள்ள கிரகங்கள்')}</h3>${here.length ? `<ul class="here2">${here.map(planet).join('')}</ul>` : `<p>${L('No planet is in this rasi at this time.', 'இந்த நேரத்தில் இந்த ராசியில் கிரகம் இல்லை.')}</p>`}
       <h3>${L('Nakshatras in this rasi', 'இந்த ராசியின் நட்சத்திரங்கள்')}</h3><table><thead><tr><th>${L('Nakshatra', 'நட்சத்திரம்')}</th><th>${L('Lord', 'அதிபதி')}</th><th>${L('Here', 'இங்கே')}</th></tr></thead><tbody>${stars.map(x => `<tr><td><b>${T(NAK[x.n])}</b><small>${L('padam', 'பாதம்')} ${x.from === x.to ? x.from : `${x.from}–${x.to}`}, ${L('from', '')} ${dm(x.start)}${L('', ' முதல்')}</small></td><td>${Art.icon(Engine.ORDER[x.n % 9], 16)}${name(Engine.ORDER[x.n % 9])}</td><td>${here.filter(k => c.planets[k].nak === x.n).map(name).join(', ') || '–'}</td></tr>`).join('')}</tbody></table>
@@ -60,14 +60,14 @@
     if (!dlg.open) dlg.showModal();
     dlg.scrollTop = 0; $('#rt').focus({ preventScroll: true });
   }
-  document.addEventListener('click', e => { const b = e.target.closest?.('.south .box'); if (b) openRasi(+b.dataset.r); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('.south .box, .rasicard'); if (b) openRasi(+b.dataset.r); });
   $('#rasiDialog').addEventListener('click', e => { if (e.target.id === 'rasiDialog') { const q = e.target.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) e.target.close(); } });
 
   /* ---------- South Indian chart that moves ---------- */
   const ABBR = { Su: ['Su', 'சூ'], Mo: ['Ch', 'சந்'], Ma: ['Se', 'செ'], Me: ['Bu', 'பு'], Ju: ['Gu', 'கு'], Ve: ['Sk', 'சு'], Sa: ['Sa', 'சனி'], Ra: ['Ra', 'ரா'], Ke: ['Ke', 'கே'] };
   const CELL = AREA.map(a => a.split('/').map(x => x - 1));   // [row, column] of each rasi, from Mesham
   function southFrame() {
-    return `<div class="south">${RASI.map((x, i) => `<button type="button" class="box" data-r="${i}" style="top:${CELL[i][0] * 25}%;left:${CELL[i][1] * 25}%"><small>${T(x)}</small></button>`).join('')}<div class="centre"></div>${Engine.KEYS.map(k => `<div class="gr" data-g="${k}">${Art.icon(k, 13)}<em></em><b></b><i></i></div>`).join('')}<div class="lagna" aria-hidden="true">${L('La', 'ல')}</div></div>
+    return `<div class="south">${RASI.map((x, i) => `<button type="button" class="box" data-r="${i}" style="top:${CELL[i][0] * 25}%;left:${CELL[i][1] * 25}%;--g:${Art.GLOW[lordOf(i)]}"><small>${T(x)}</small></button>`).join('')}<div class="centre"></div>${Engine.KEYS.map(k => `<div class="gr" data-g="${k}">${Art.icon(k, 13)}<em></em><b></b><i></i></div>`).join('')}<div class="lagna" aria-hidden="true">${L('La', 'ல')}</div></div>
       <div class="legend"><div>${Object.keys(PLACE).map(p => `<span class="p${p}">${mark(p)} ${T(PLACE[p])}</span>`).join('')}</div>${L('Tap a rasi to see its lord, nakshatras and planets.', 'ஒரு ராசியைத் தொட்டு அதிபதி, நட்சத்திரங்கள், கிரகங்களைப் பாருங்கள்.')}</div>`;
   }
   /** Where a longitude falls on the outer edge of the chart, in percent. Corner boxes turn halfway, at 15 degrees. */
@@ -96,14 +96,14 @@
     lag.style.left = `calc(${lx}%${out(lx)})`; lag.style.top = `calc(${ly}%${out(ly)})`;
     for (let i = 0; i < 12; i++) {
       const here = Engine.KEYS.filter(k => c.planets[k].sign === i).sort((x, y) => c.planets[x].deg - c.planets[y].deg), many = here.length > 3, rows = many ? Math.ceil(here.length / 2) : here.length;
-      const step = Math.min(23, (cell - 22) / Math.max(1, rows));
+      const step = Math.min(23, (cell - 27) / Math.max(1, rows));
       here.forEach((k, n) => {
         const e = $(`[data-g=${k}]`, box), p = c.planets[k];
-        e.style.transform = `translate(${CELL[i][1] * cell + 5 + (many ? (n % 2) * (cell / 2 - 3) : 0)}px, ${CELL[i][0] * cell + 20 + (many ? n >> 1 : n) * step}px)`;
+        e.style.transform = `translate(${CELL[i][1] * cell + (cell < 118 ? 7 : 10) + (many ? (n % 2) * (cell / 2 - 3) : 0)}px, ${CELL[i][0] * cell + 22 + (many ? n >> 1 : n) * step}px)`;
         const pl = placeOf(k, i);
         e.className = 'gr p' + pl; $('em', e).textContent = MARK[pl];
         $('b', e).textContent = many ? T(ABBR[k]) : name(k); $('i', e).textContent = many ? '' : Math.floor(p.deg) + '°';
-        const room = many ? cell / 2 : cell - 5;
+        const room = many ? cell / 2 : cell - (cell < 118 ? 10 : 15);
         if (e.offsetWidth > room) { e.classList.add('tight'); if (e.offsetWidth > room) $('i', e).textContent = ''; if (e.offsetWidth > room) e.classList.add('tiny'); }
       });
     }
@@ -146,11 +146,11 @@
 
   function skyPage() {
     if (live) setNow();
-    $('#main').innerHTML = `<section class="stage"><div class="draw"></div>
+    $('#main').innerHTML = `<section class="stage"><div class="top1"><div class="say"></div><div class="moonfig"></div></div>
       <div class="when"><div class="row"><input class="bare" type="date" id="d" min="1600-01-01" max="2399-12-31" aria-label="${L('Date', 'தேதி')}"><input class="bare" type="time" id="t" aria-label="${L('Time', 'நேரம்')}"><button class="bare" id="place"></button><button class="bare" id="now" aria-pressed="${live}">${L('Now', 'இப்போது')}</button></div>${sysTabs()}</div>
-      <div id="chart"><h2>${L('South Indian chart', 'தென்னிந்திய ராசிக் கட்டம்')}</h2>${southFrame()}</div>
+      <div id="chart">${southFrame()}</div>
       <div class="slide"><button class="go" id="play" aria-label="${L('Play', 'இயக்கு')}">▶</button><input type="range" id="range" min="0" step="1" aria-label="${L('Move through time', 'நேரத்தை நகர்த்து')}"><div class="tabs" role="group" aria-label="${L('Slider covers', 'நகர்த்தும் அளவு')}">${Object.keys(SPAN).map(k => `<button class="tab" data-span="${k}" aria-pressed="${span === k}">${T(SPAN[k])}</button>`).join('')}</div></div></section>
-      <div class="wrap"><div id="table"></div></div>`;
+      <div class="wrap after"><div id="table"></div></div>`;
     const own = f => e => { stop(); setLive(false); f(e); };
     $('#d').onchange = own(e => { if (e.target.value && e.target.validity.valid) { st.d = e.target.value; drawSky(); } });
     $('#t').onchange = own(e => { if (e.target.value) { st.t = e.target.value; drawSky(); } });
@@ -166,16 +166,15 @@
     const date = when(), at = s => Engine.chart(s, date, st.place.lat, st.place.lon), a = at('tk'), b = at('vakya'), c = st.sys === 'tk' ? a : b;
     const up = Engine.KEYS.filter(k => c.planets[k].up), down = Engine.KEYS.filter(k => !c.planets[k].up);
     $('#place').textContent = st.place.name.split(',')[0];
-    const box = $('.when'), W = document.documentElement.clientWidth, wide = W >= 1240;
-    $('.stage').classList.toggle('wide', wide);
-    const s = Art.sky(W, c, { east: L('East', 'கிழக்கு'), west: L('West', 'மேற்கு'), alt: `${L('Above the horizon', 'வானில்')}: ${up.map(name).join(', ')}. ${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}: ${down.map(name).join(', ')}.` }, box.offsetTop + box.offsetHeight, wide ? 466 : 0);
-    $('.draw').innerHTML = s.svg;
+    const mo = c.planets.Mo, fig = $('.moonfig');
+    $('.say').innerHTML = `<span class="soft">${L('Chandran is in', 'சந்திரன் இருக்கும் ராசி')}</span><h1>${T(RASI[mo.sign])}</h1><b>${star(mo)}</b><span class="soft">${tithi(c.tithi)}</span>`;
+    if (fig.dataset.sign !== String(mo.sign)) { fig.dataset.sign = mo.sign; fig.innerHTML = Art.figure(mo.sign, 300); }
     if ($('#d').value !== st.d) $('#d').value = st.d;
     if ($('#t').value !== st.t) $('#t').value = st.t;
     const [v, max] = slider(), g = $('#range'); g.max = max; g.value = v; g.setAttribute('aria-valuetext', span === 'day' ? st.t : st.d);
     southDraw(c, `<b>${star(c.planets.Mo)}</b><span>${tithi(c.tithi)}</span><span>${L('Lagnam', 'லக்னம்')} ${T(RASI[c.asc.sign])}</span><span>${dm(c.asc.deg)}</span><span class="soft">${T(SYS[st.sys])}</span>`, `${fmt(date, st.place.tz)}, ${st.t}, ${st.place.name.split(',')[0]}. ${T(SYS[st.sys])}`);
     const cell = p => `<td>${T(RASI[p.sign])} ${dm(p.deg)}<small>${star(p)}${p.retro ? `, ${L('vakram', 'வக்ரம்')}` : ''}</small></td>`;
-    $('#table').innerHTML = `<h2>${L('Both panchangams together', 'இரண்டு பஞ்சாங்கங்களும் சேர்த்து')}</h2><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${T(SYS.tk)}</th><th>${T(SYS.vakya)}</th></tr></thead><tbody>${Engine.KEYS.map(k => { const x = a.planets[k], y = b.planets[k], df = x.sign !== y.sign; return `<tr${df ? ' class="diff"' : ''}><td><b>${Art.icon(k)}${name(k)}</b>${df ? `<br><span class="tag">${L('different rasi', 'வேறு ராசி')}</span>` : ''}</td>${cell(x)}${cell(y)}</tr>`; }).join('')}</tbody></table></div>
+    $('#table').innerHTML = `<h2>${L('Both panchangams together', 'இரண்டு பஞ்சாங்கங்களும் சேர்த்து')}</h2><p class="updown"><b>${L('In the sky now', 'இப்போது வானில்')}:</b> ${up.map(name).join(', ')}. <b>${L('Below the horizon', 'அடிவானத்திற்குக் கீழே')}:</b> ${down.map(name).join(', ')}.</p><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${T(SYS.tk)}</th><th>${T(SYS.vakya)}</th></tr></thead><tbody>${Engine.KEYS.map(k => { const x = a.planets[k], y = b.planets[k], df = x.sign !== y.sign; return `<tr${df ? ' class="diff"' : ''}><td><b>${Art.icon(k)}${name(k)}</b>${df ? `<br><span class="tag">${L('different rasi', 'வேறு ராசி')}</span>` : ''}</td>${cell(x)}${cell(y)}</tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L('Vakya here is calculated with the traditional method, not copied from a printed almanac. Expect small differences: a few days for a slow planet’s peyarchi, and several hours for Chandran’s nakshatra. For a temple date or a muhurtham, use the printed panchangam.', 'இங்குள்ள வாக்கியம் பாரம்பரிய முறையில் கணக்கிடப்பட்டது; அச்சிட்ட பஞ்சாங்கத்திலிருந்து எடுக்கப்பட்டதல்ல. சிறு வேறுபாடுகள் இருக்கலாம்: பெயர்ச்சியில் சில நாட்கள், சந்திரனின் நட்சத்திரத்தில் பல மணி நேரம். கோவில் தேதிக்கும் முகூர்த்தத்திற்கும் அச்சிட்ட பஞ்சாங்கத்தைப் பாருங்கள்.')}</p>`;
   }
 
@@ -214,6 +213,17 @@
     dlg.showModal();
   }
 
+  /* ---------- Rasis ---------- */
+  function rasisPage() {
+    if (live) setNow();
+    const date = when(), c = Engine.chart(st.sys, date, st.place.lat, st.place.lon), label = `${fmt(date, st.place.tz)}, ${st.t}, ${st.place.name.split(',')[0]}. ${T(SYS[st.sys])}`;
+    shown = { c, label };
+    $('#main').innerHTML = `<div class="wrap page"><h1>${L('The 12 rasis', '12 ராசிகள்')}</h1><p class="soft">${L('Tap a rasi for its lord, nakshatras and planets. The dots are the planets there now.', 'ஒரு ராசியைத் தொட்டு அதிபதி, நட்சத்திரங்கள், கிரகங்களைப் பாருங்கள். புள்ளிகள் அங்குள்ள கிரகங்கள்.')}<br>${esc(label)}</p><div class="rasigrid">${RASI.map((x, i) => {
+      const here = Engine.KEYS.filter(k => c.planets[k].sign === i);
+      return `<button class="rasicard" data-r="${i}" style="--g:${Art.GLOW[lordOf(i)]}" aria-label="${T(x)}: ${here.map(name).join(', ') || L('no planets', 'கிரகம் இல்லை')}">${Art.figure(i, 120)}<b>${T(x)}</b><span>${here.map(k => Art.icon(k, 15)).join('') || `<i>${L('empty', 'காலி')}</i>`}</span></button>`;
+    }).join('')}</div><p class="note">${L('Some rasi figures are adapted from icons by Lorc, Delapouite and others on', 'சில ராசி உருவங்கள் Lorc, Delapouite மற்றும் பலரின் ஐகான்களிலிருந்து மாற்றப்பட்டவை:')} <a href="https://game-icons.net" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>).</p></div>`;
+  }
+
   /* ---------- Dasha bukthi ---------- */
   let form = { name: '', d: '', t: '', place: CITIES[0] };
   function dashaPage() {
@@ -240,10 +250,11 @@
     let nowBox = `<div class="now">${L('This birth date’s 120-year dasha cycle does not include today.', 'இந்தப் பிறப்பின் 120 வருட தசை சுழற்சியில் இன்றைய நாள் இல்லை.')}</div>`;
     if (cur >= 0) {
       const bk = Engine.bukthis(list[cur]), bi = running(bk, now), an = Engine.antarams(bk[bi]), ai = running(an, now);
-      nowBox = `<div class="now"><span class="soft">${L('Running now', 'இப்போது நடப்பது')}</span><br><b>${name(list[cur].lord)} ${L('dasha', 'தசை')}, ${name(bk[bi].lord)} ${L('bukthi', 'புக்தி')}</b><br>${L('Bukthi ends', 'புக்தி முடிவு')} ${fmt(bk[bi].end, tz)}. ${name(an[ai].lord)} ${L('antaram until', 'அந்தரம் முடிவு')} ${fmt(an[ai].end, tz)}.</div>`;
+      const part = x => (now - (x.full ?? x.start)) / (x.end - (x.full ?? x.start)), trio = [[list[cur], L('dasha', 'தசை')], [bk[bi], L('bukthi', 'புக்தி')], [an[ai], L('antaram', 'அந்தரம்')]];
+      nowBox = `<div class="now"><div class="ringbox">${Art.rings(trio.map(([x]) => ({ lord: x.lord, part: part(x) })), [name(list[cur].lord), name(bk[bi].lord)])}<ul>${trio.map(([x, w]) => `<li style="--g:${Art.GLOW[x.lord]}">${Art.icon(x.lord, 24)}<span><b>${name(x.lord)} ${w}</b><small>${L('until', 'முடிவு')} ${fmt(x.end, tz)}</small></span><strong>${Math.round(part(x) * 100)}%</strong></li>`).join('')}</ul></div><span class="soft">${L('Running now', 'இப்போது நடப்பது')}</span><br><b>${name(list[cur].lord)} ${L('dasha', 'தசை')}, ${name(bk[bi].lord)} ${L('bukthi', 'புக்தி')}</b><br>${L('Bukthi ends', 'புக்தி முடிவு')} ${fmt(bk[bi].end, tz)}. ${name(an[ai].lord)} ${L('antaram until', 'அந்தரம் முடிவு')} ${fmt(an[ai].end, tz)}.</div>`;
     }
     const wide = $('#out').clientWidth, gap = Math.round(Math.abs(all.tk.list[0].end - all.vakya.list[0].end) / 864e5 / 30.44), other = st.sys === 'tk' ? 'vakya' : 'tk', oc = all[other].c;
-    $('#out').innerHTML = `<hr style="border:0;border-top:1px solid #4d4150;margin:18px 0"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><h2>${b.name ? esc(b.name) : L('Birth chart', 'ஜாதகம்')}</h2>${sysTabs()}</div>
+    $('#out').innerHTML = `<hr style="border:0;border-top:1px solid #2A3494;margin:18px 0"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><h2>${b.name ? esc(b.name) : L('Birth chart', 'ஜாதகம்')}</h2>${sysTabs()}</div>
       <p class="soft">${fmt(birth, tz)}, ${esc(b.t)}, ${esc(b.place.name)}</p>
       <div class="two"><div>${southFrame()}</div>
       <div>${nowBox}<p>${L('Dasha balance at birth', 'பிறக்கும்போது தசை இருப்பு')}: <b>${name(list[0].lord)}, ${years(list[0].end - +birth)}</b></p>
@@ -269,7 +280,7 @@
   const ALTAR = ['Ke', 'Ju', 'Me', 'Sa', 'Su', 'Ve', 'Ra', 'Ma', 'Mo'];
   const nakOf = k => NAK.filter((_, i) => Engine.ORDER[i % 9] === k);
   function studyPage() {
-    $('#main').innerHTML = `<div class="wrap page"><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet on the temple altar. Suriyan stands in the centre, as in a Navagraha sannidhi.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" aria-pressed="false">${Art.big(k, 88)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 88)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
     $$('.altar button').forEach(b => b.onclick = () => { st.planet = b.dataset.k; card(); if (innerWidth < 1000) $('#card').scrollIntoView({ block: 'start' }); });
     card(); quizStart();
   }
@@ -318,9 +329,9 @@
   }
 
   /* ---------- Friends and enemies ---------- */
-  const COL = { F: '#8BE3AC', N: '#BBAAC0', E: '#FF9C8C' };
+  const COL = { F: '#6FF0AE', N: '#A9B0E0', E: '#FF8E9C' };
   function friendsPage() {
-    $('#main').innerHTML = `<div class="wrap page"><h1>${L('Friends and enemies', 'நட்பும் பகையும்')}</h1><p class="soft">${L('Tap a planet to see how it feels about the others. Some feelings go only one way.', 'ஒரு கிரகத்தைத் தொட்டு, மற்றவர்களை அது எப்படிப் பார்க்கிறது என்று அறியுங்கள். சில உறவுகள் ஒருதலையானவை.')}</p><div class="two" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px" id="fr"><div id="web"></div><div id="info"></div></div>
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends" aria-current="page">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Friends and enemies', 'நட்பும் பகையும்')}</h1><p class="soft">${L('Tap a planet to see how it feels about the others. Some feelings go only one way.', 'ஒரு கிரகத்தைத் தொட்டு, மற்றவர்களை அது எப்படிப் பார்க்கிறது என்று அறியுங்கள். சில உறவுகள் ஒருதலையானவை.')}</p><div class="two" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px" id="fr"><div id="web"></div><div id="info"></div></div>
       <h2 style="margin-top:44px">${L('The full table', 'முழு அட்டவணை')}</h2><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${L('Sees as friends', 'நட்பு')}</th><th>${L('Neutral', 'சமம்')}</th><th>${L('Sees as enemies', 'பகை')}</th></tr></thead><tbody>${Engine.KEYS.map(k => `<tr><td><b>${Art.icon(k)}${name(k)}</b></td>${['F', 'N', 'E'].map(r => `<td class="${r}">${Object.keys(SEES[k]).filter(o => SEES[k][o] === r).map(name).join(', ') || L('None', 'யாருமில்லை')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="note">${L('This is natural friendship (naisargika maitri) from the Parashara tradition. It covers seven planets; the Rahu and Ketu rows are commonly taught, but traditions differ. In a real chart, friendship also changes with where the planets sit.', 'இது பராசர மரபின் இயற்கை நட்பு (நைசர்கிக மைத்ரி). இது ஏழு கிரகங்களுக்கானது; ராகு, கேது வரிசைகள் பொதுவாகச் சொல்லப்படுபவை, மரபுக்கு மரபு மாறும். ஜாதகத்தில் கிரகங்கள் நிற்கும் இடத்தைப் பொறுத்தும் நட்பு மாறும்.')}</p></div>`;
     if (innerWidth < 1000) $('#fr').style.gridTemplateColumns = '1fr';
@@ -337,7 +348,7 @@
     }
     for (const o of Engine.KEYS) {
       const [x, y] = at[o], r = SEES[k][o];
-      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#0B2836" stroke="${o === k ? '#FFC765' : r ? COL[r] : '#4d4150'}" stroke-width="${o === k ? 5 : 2}"/>${Art.orb(o, x, y, 27, o !== 'Sa')}<text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#FFC765' : '#FFF6E4'}" stroke="#0B2836" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
+      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#070A38" stroke="${o === k ? '#8DBBFF' : r ? COL[r] : '#2A3494'}" stroke-width="${o === k ? 5 : 2}"/>${Art.orb(o, x, y, 27, true)}<text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#8DBBFF' : '#FFFFFF'}" stroke="#070A38" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
     }
     $('#web').innerHTML = s + '</svg>';
     $$('.node').forEach(n => { const go = () => { const o = n.dataset.k; st.pair = [o, st.from === o ? st.pair[1] : st.from]; st.from = o; drawWeb(true); }; n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
@@ -358,13 +369,13 @@
   }
 
   /* ---------- Frame ---------- */
-  const TABS = [['sky', ['Sky now', 'இன்றைய வானம்'], skyPage], ['dasha', ['Dasha bukthi', 'தசா புக்தி'], dashaPage], ['study', ['Planets study', 'கிரகங்கள்'], studyPage], ['friends', ['Friends and enemies', 'நட்பு, பகை'], friendsPage]];
+  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['rasis', ['Rasis', 'ராசிகள்'], rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage]];
   const tab = () => TABS.find(t => '#' + t[0] === location.hash) || TABS[0];
   function show(move) {
     document.documentElement.lang = ta ? 'ta' : 'en';
     const t = tab();
     stop();
-    $('#nav').innerHTML = TABS.map(x => `<a href="#${x[0]}"${x === t ? ' aria-current="page"' : ''}>${T(x[1])}</a>`).join('');
+    $('#nav').innerHTML = TABS.filter(x => x[1]).map(x => `<a href="#${x[0]}"${x === t || (x[0] === 'study' && t[0] === 'friends') ? ' aria-current="page"' : ''}>${T(x[1])}</a>`).join('');
     $('#nav').setAttribute('aria-label', L('Pages', 'பக்கங்கள்'));
     $('#lang').textContent = ta ? 'English' : 'தமிழ்';
     t[2]();
