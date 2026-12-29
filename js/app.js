@@ -218,11 +218,156 @@
     if (live) setNow();
     const date = when(), c = Engine.chart(st.sys, date, st.place.lat, st.place.lon), label = `${fmt(date, st.place.tz)}, ${st.t}, ${st.place.name.split(',')[0]}. ${T(SYS[st.sys])}`;
     shown = { c, label };
-    $('#main').innerHTML = `<div class="wrap page"><h1>${L('The 12 rasis', '12 ராசிகள்')}</h1><p class="soft">${L('Tap a rasi for its lord, nakshatras and planets. The dots are the planets there now.', 'ஒரு ராசியைத் தொட்டு அதிபதி, நட்சத்திரங்கள், கிரகங்களைப் பாருங்கள். புள்ளிகள் அங்குள்ள கிரகங்கள்.')}<br>${esc(label)}</p><div class="rasigrid">${RASI.map((x, i) => {
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#palan">${L('Palan', 'பலன்')}</a><a class="tab" href="#rasis" aria-current="page">${L('The 12 rasis', '12 ராசிகள்')}</a></div><h1>${L('The 12 rasis', '12 ராசிகள்')}</h1><p class="soft">${L('Tap a rasi for its lord, nakshatras and planets. The dots are the planets there now.', 'ஒரு ராசியைத் தொட்டு அதிபதி, நட்சத்திரங்கள், கிரகங்களைப் பாருங்கள். புள்ளிகள் அங்குள்ள கிரகங்கள்.')}<br>${esc(label)}</p><div class="rasigrid">${RASI.map((x, i) => {
       const here = Engine.KEYS.filter(k => c.planets[k].sign === i);
       return `<button class="rasicard" data-r="${i}" style="--g:${Art.GLOW[lordOf(i)]}" aria-label="${T(x)}: ${here.map(name).join(', ') || L('no planets', 'கிரகம் இல்லை')}">${Art.figure(i, 120)}<b>${T(x)}</b><span>${here.map(k => Art.icon(k, 15)).join('') || `<i>${L('empty', 'காலி')}</i>`}</span></button>`;
     }).join('')}</div><p class="note">${L('Some rasi figures are adapted from icons by Lorc, Delapouite and others on', 'சில ராசி உருவங்கள் Lorc, Delapouite மற்றும் பலரின் ஐகான்களிலிருந்து மாற்றப்பட்டவை:')} <a href="https://game-icons.net" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>).</p></div>`;
   }
+
+  /* ---------- Palan: how it is for each rasi now ---------- */
+  const R = Reading, ord = n => ta ? `${n}-ஆம்` : n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+  const fmtT = t => new Intl.DateTimeFormat(ta ? 'ta-IN' : 'en-IN', { timeZone: st.place.tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+  const SHORT = { good: ['Good', 'நல்லது'], mixed: ['Mixed', 'கலவை'], care: ['Go gently', 'நிதானம்'] }, RM = { good: '+', mixed: '=', care: '!' };
+  const rate = (r, words) => `<span class="rate r-${r}"><em aria-hidden="true">${RM[r]}</em> ${T(words[r])}</span>`;
+  const signsNow = t => Object.fromEntries(Object.keys(R.GOOD).map(k => [k, R.signAt(st.sys, k, t)]));
+  let view = 'day', mine = store.get('rasi', null);
+  /** Things worth knowing ahead for one rasi: [title, text, tone]. */
+  function alerts(rasi, p, now) {
+    const out = [], m = R.moonIn(st.sys, (rasi + 7) % 12, now);
+    if (m.now) out.push([L('Chandrashtamam is running', 'சந்திராஷ்டமம் நடக்கிறது'), L(`Until ${fmtT(m.end)}. Avoid new beginnings, big signatures and heated talks.`, `${fmtT(m.end)} வரை. புதிய தொடக்கம், முக்கியக் கையெழுத்து, சூடான வாக்குவாதம் வேண்டாம்.`), 'care']);
+    else out.push([L('Next chandrashtamam', 'அடுத்த சந்திராஷ்டமம்'), L(`${fmtT(m.start)} to ${fmtT(m.end)}.`, `${fmtT(m.start)} முதல் ${fmtT(m.end)} வரை.`), m.start - now < 2 * 864e5 ? 'care' : 'info']);
+    if (p.sani) { const e = R.leaves(st.sys, 'Sa', now); out.push([T(SANI[p.sani][0]), `${T(SANI[p.sani][1])} ${L(`Sani stays in ${T(RASI[e.sign])} until ${fmt(e.end, st.place.tz)}.`, `சனி ${fmt(e.end, st.place.tz)} வரை ${T(RASI[e.sign])} ராசியில் இருக்கிறார்.`)}`, 'care']); }
+    return out;
+  }
+  const alertList = a => `<ul class="alerts">${a.map(([h, x, tone]) => `<li class="a-${tone}"><b>${h}</b><span>${x}</span></li>`).join('')}</ul>`;
+  const calcLine = now => `${fmtT(now)}, ${st.place.name.split(',')[0]}. ${T(SYS[st.sys])}`;
+  function palanPage() {
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#palan" aria-current="page">${L('Palan', 'பலன்')}</a><a class="tab" href="#rasis">${L('The 12 rasis', '12 ராசிகள்')}</a></div><h1>${L('Rasi palan', 'ராசி பலன்')}</h1>
+      <p class="soft">${L('Tap your rasi. The reading comes from where the planets are now.', 'உங்கள் ராசியைத் தொடுங்கள். கிரகங்கள் இப்போது இருக்கும் இடத்தை வைத்துப் பலன் சொல்லப்படுகிறது.')}<br><span id="pwhen"></span></p>
+      <div class="ptabs"><div class="tabs" role="group" aria-label="${L('Reading for', 'பலன்')}">${[['day', ['Today', 'இன்று']], ['month', ['This month', 'இந்த மாதம்']]].map(([k, w]) => `<button class="tab" data-view="${k}" aria-pressed="${view === k}">${T(w)}</button>`).join('')}</div>${sysTabs()}</div>
+      <div class="picks" id="picks"></div><div id="read" aria-live="polite"></div>
+      <p class="note">${L('Planets are counted from the birth rasi with the classic gocharam rules. It is general guidance for everyone in a rasi; the full horoscope and the running dasha can change it.', 'பிறந்த ராசியிலிருந்து கிரகங்களை எண்ணும் பாரம்பரிய கோசார விதிப்படி சொல்லப்படுகிறது. ஒரு ராசியில் உள்ள எல்லோருக்கும் பொதுவான பலன்; முழு ஜாதகமும் நடப்பு தசையும் இதை மாற்றலாம்.')}</p></div>`;
+    const pressed = (a, v) => $$(`[data-${a}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[a] === v));
+    $$('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; pressed('view', view); drawPalan(); });
+    bindSys(() => { pressed('sys', st.sys); drawPalan(); });
+    drawPalan();
+  }
+  function drawPalan() {
+    const now = Date.now(), signs = signsNow(now);
+    $('#pwhen').textContent = calcLine(now);
+    if (!$('#picks').children.length) {
+      $('#picks').innerHTML = RASI.map((x, i) => `<button class="pick" data-pick="${i}" style="--g:${Art.GLOW[lordOf(i)]}">${Art.figure(i, 84)}<b>${T(x)}</b><span></span></button>`).join('');
+      $$('[data-pick]').forEach(b => b.onclick = () => { mine = +b.dataset.pick; store.set('rasi', mine); drawPalan(); $('#read').scrollIntoView({ block: 'start' }); });
+    }
+    $$('[data-pick]').forEach((b, i) => { b.setAttribute('aria-pressed', i === mine); $('span', b).innerHTML = rate(R.palan(i, signs)[view], SHORT); });
+    if (mine === null) { $('#read').innerHTML = ''; return; }
+    const p = R.palan(mine, signs), r = p[view];
+    let body;
+    if (view === 'day') {
+      const e = R.leaves(st.sys, 'Mo', now), nx = R.palan(mine, { ...signs, Mo: e.next }), d = DAYS[p.h.Mo - 1];
+      body = `<p class="big">${T(d[0])}</p><div class="dos"><div class="do"><b>${L('Do', 'செய்யலாம்')}</b>${T(d[1])}</div><div class="dont"><b>${L('Avoid', 'தவிர்க்கவும்')}</b>${T(d[2])}</div></div>
+        <p class="soft">${L(`Chandran is in ${T(RASI[e.sign])}, ${ord(p.h.Mo)} from ${T(RASI[mine])}, until ${fmtT(e.end)}. After that: ${T(RATE.day[nx.day]).toLowerCase()}.`, `சந்திரன் ${T(RASI[e.sign])} ராசியில், ${T(RASI[mine])} ராசிக்கு ${ord(p.h.Mo)} இடத்தில், ${fmtT(e.end)} வரை. அதன் பிறகு: ${T(RATE.day[nx.day])}.`)}</p>`;
+    } else {
+      body = `<ul class="four">${['Su', 'Ma', 'Me', 'Ve'].map(k => {
+        const e = R.leaves(st.sys, k, now), h = p.h[k], h2 = R.house(mine, e.next), g2 = R.GOOD[k].includes(h2) ? 'good' : 'care';
+        return `<li style="--g:${Art.GLOW[k]}">${Art.big(k, 58)}<div><div class="top"><b>${T(AREA_OF[k])}</b>${rate(p.good(k) ? 'good' : 'care', SHORT)}</div><p>${T(MONTHS[k][h - 1])}</p><small>${L(`${name(k)}, ${ord(h)} from your rasi, until ${fmt(e.end, st.place.tz)}. Then ${ord(h2)}: ${T(SHORT[g2]).toLowerCase()}.`, `${name(k)}, உங்கள் ராசிக்கு ${ord(h)} இடம், ${fmt(e.end, st.place.tz)} வரை. பிறகு ${ord(h2)} இடம்: ${T(SHORT[g2])}.`)}</small></div></li>`;
+      }).join('')}</ul>`;
+    }
+    $('#read').innerHTML = `<section class="read" style="--g:${Art.GLOW[lordOf(mine)]}"><div class="rhead">${Art.figure(mine, 150)}<div><h2>${T(RASI[mine])}</h2>${rate(r, RATE[view])}</div></div>${body}<h3>${L('Heads-up', 'முன்கூட்டியே அறிய')}</h3>${alertList(alerts(mine, p, now))}</section>`;
+  }
+
+  /* ---------- Match: two rasis ---------- */
+  const SIDE = { l: ['Girl', 'பெண்'], r: ['Boy', 'ஆண்'] };
+  const pair = store.get('match', { l: {}, r: {} });
+  const keepPair = () => store.set('match', pair);
+  let matched = false;
+  /** One side with everything known: rasi, nak, and the birth moment when given. */
+  function person(s) {
+    const x = pair[s], b = x.birth;
+    if (!b) return { s, rasi: x.rasi ?? null, nak: x.nak ?? null };
+    const birth = Engine.moment(b.d, b.t, b.place.tz), mo = Engine.detail(Engine.lonOf(st.sys, 'Mo', birth));
+    return { s, rasi: mo.sign, nak: mo.nak, lon: mo.lon, birth, name: b.name };
+  }
+  const label = q => q.name ? esc(q.name) : T(SIDE[q.s]);
+  /** Name and rasi. Inside an English sentence, 'the girl' instead of 'Girl'. */
+  const full = (q, start = true) => `${q.name || ta ? label(q) : q.s === 'l' ? (start ? 'The girl' : 'the girl') : start ? 'The boy' : 'the boy'} (${T(RASI[q.rasi])})`;
+  function matchPage() {
+    const side = s => `<section class="side" aria-label="${T(SIDE[s])}"><h2>${T(SIDE[s])}</h2><div class="twelve">${RASI.map((x, i) => `<button class="pick" data-side="${s}" data-i="${i}" style="--g:${Art.GLOW[lordOf(i)]}">${Art.figure(i, 60)}<b>${T(x)}</b></button>`).join('')}</div><div class="extra" id="ex-${s}"></div></section>`;
+    $('#main').innerHTML = `<div class="wrap page"><h1>${L('Match', 'பொருத்தம்')}</h1><p class="soft">${L('Choose a rasi on each side. Add the nakshatras for the full 10 porutham, or birth details for the running dasha.', 'இரு பக்கமும் ஒரு ராசியைத் தேர்ந்தெடுங்கள். 10 பொருத்தத்துக்கு நட்சத்திரம், நடப்பு தசைக்குப் பிறந்த விவரம் சேர்க்கலாம்.')}</p>${sysTabs()}<div class="sides">${side('l')}${side('r')}</div><button class="go wide" id="see"></button><div id="res"></div></div>`;
+    $$('[data-side]').forEach(b => b.onclick = () => { pair[b.dataset.side] = { rasi: +b.dataset.i }; keepPair(); drawMatch(); });
+    $('#see').onclick = () => { matched = true; drawMatch(); $('#res').scrollIntoView({ block: 'start' }); };
+    bindSys(() => { $$('[data-sys]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sys === st.sys)); drawMatch(); });
+    drawMatch();
+  }
+  function drawMatch() {
+    const a = person('l'), b = person('r');
+    for (const q of [a, b]) {
+      $$(`[data-side=${q.s}]`).forEach((e, i) => e.setAttribute('aria-pressed', i === q.rasi));
+      const box = $('#ex-' + q.s), x = pair[q.s];
+      box.innerHTML = q.rasi === null ? `<p class="soft">${L('Tap a rasi above.', 'மேலே ஒரு ராசியைத் தொடுங்கள்.')}</p>` : x.birth ? `<p><b>${label(q)}</b><br>${T(RASI[q.rasi])}, ${T(NAK[q.nak])}<br><span class="soft">${fmt(q.birth, x.birth.place.tz)}, ${esc(x.birth.t)}</span></p><button class="plain" data-clear>${L('Remove birth details', 'விவரத்தை நீக்கு')}</button>`
+        : `<label class="f">${L('Nakshatra (optional)', 'நட்சத்திரம் (விருப்பம்)')}<select class="bare"><option value="">${L('Not chosen', 'தேர்வு இல்லை')}</option>${R.naksOf(q.rasi).map(n => `<option value="${n}"${n === q.nak ? ' selected' : ''}>${T(NAK[n])}</option>`).join('')}</select></label>`;
+      if (!x.birth) box.insertAdjacentHTML('beforeend', `<button class="plain" data-birth>${L('Use birth details', 'பிறந்த விவரம் சேர்')}</button>`);
+      const sel = $('select', box); if (sel) sel.onchange = () => { x.nak = sel.value === '' ? null : +sel.value; keepPair(); drawMatch(); $('#ex-' + q.s + ' select')?.focus(); };
+      const add = $('[data-birth]', box); if (add) add.onclick = () => askBirth(q.s);
+      const clr = $('[data-clear]', box); if (clr) clr.onclick = () => { pair[q.s] = { rasi: q.rasi, nak: q.nak }; keepPair(); drawMatch(); };
+    }
+    const ready = a.rasi !== null && b.rasi !== null, see = $('#see');
+    see.disabled = !ready;
+    see.textContent = ready ? L(`See ${T(RASI[a.rasi])} and ${T(RASI[b.rasi])}`, `${T(RASI[a.rasi])}, ${T(RASI[b.rasi])}: பொருத்தம் பார்`) : L('Choose both rasis', 'இரு ராசியையும் தேர்ந்தெடுங்கள்');
+    $('#res').innerHTML = ready && matched ? matchResult(a, b) : '';
+  }
+  function matchResult(a, b) {
+    const now = Date.now(), signs = signsNow(now), p = R.rasiPair(a.rasi, b.rasi, SEES), both = a.nak !== null && b.nak !== null, ten = both ? R.porutham(a, b, SEES) : null;
+    const stop = ten && ['rajju', 'vedhai'].filter(k => ten.list[k] === 'N');
+    let hearts = ten ? Math.min(5, Math.max(1, Math.round(ten.total / 2))) : p.hearts; if (stop?.length) hearts = Math.min(hearts, 2);
+    const head = `<div class="duo"><div>${Art.figure(a.rasi, 190)}<b>${T(RASI[a.rasi])}</b><small>${label(a)}</small></div><div class="mid2"><div class="hearts" role="img" aria-label="${L(`${hearts} hearts out of 5`, `5-ல் ${hearts} இதயம்`)}">${[1, 2, 3, 4, 5].map(i => `<svg viewBox="0 0 24 24" class="${i <= hearts ? 'on' : ''}" aria-hidden="true"><path d="M12 20.5C5 15.6 2.5 12 2.5 8.4 2.5 5.6 4.6 3.5 7.2 3.5c2 0 3.7 1.1 4.8 2.9 1.1-1.8 2.8-2.9 4.8-2.9 2.6 0 4.7 2.1 4.7 4.9 0 3.6-2.5 7.2-9.5 12.1z"/></svg>`).join('')}</div><h2>${T(HEARTS[hearts])}</h2><span class="soft">${ten ? L(`${ten.total} of 10 porutham`, `10-ல் ${ten.total} பொருத்தம்`) : L('From the two rasis alone', 'இரு ராசிகளை மட்டும் வைத்து')}</span></div><div>${Art.figure(b.rasi, 190)}<b>${T(RASI[b.rasi])}</b><small>${label(b)}</small></div></div>`;
+    const why = [[...APART[p.d].map(T), p.dist > 4 ? 'good' : p.dist > 0 ? 'mixed' : 'care'],
+      [L('Rasi lords', 'ராசி அதிபதிகள்'), p.la === p.lb ? L(`${name(p.la)} rules both rasis, which softens other differences.`, `இரு ராசிக்கும் ${name(p.la)} அதிபதி; இது மற்ற வேறுபாடுகளைக் குறைக்கும்.`) : `${sees(p.la, p.lb)} ${sees(p.lb, p.la)}`, p.lords >= 4 ? 'good' : p.lords >= 2 ? 'mixed' : 'care'],
+      [L('Vasyam (attraction)', 'வசியம் (ஈர்ப்பு)'), p.vasya ? L('These two rasis are naturally drawn to each other.', 'இந்த இரு ராசிகளும் இயல்பாகவே ஈர்க்கப்படும்.') : L('Not on the vasyam list, so attraction grows with time spent together.', 'வசியப் பட்டியலில் இல்லை; சேர்ந்து பழகும்போது ஈர்ப்பு வளரும்.'), p.vasya ? 'good' : 'mixed']];
+    const tenBox = ten ? `<h3>${L('The 10 porutham', '10 பொருத்தம்')}</h3>${stop.length ? `<p class="warn">${L(`${stop.map(k => T(TEN[k][0])).join(' and ')} ${stop.length > 1 ? 'don’t' : 'doesn’t'} match. Many families give this more weight than the total, so ask your jothidar before deciding. Exceptions exist.`, `${stop.map(k => T(TEN[k][0])).join(', ')} பொருந்தவில்லை. மொத்த எண்ணிக்கையைவிட இதற்குப் பல குடும்பங்கள் அதிக முக்கியத்துவம் தருகின்றன; முடிவுக்கு முன் ஜோதிடரிடம் கேளுங்கள். விதிவிலக்குகளும் உண்டு.`)}</p>` : ''}<ul class="ten">${Object.keys(TEN).map(k => `<li class="t-${ten.list[k]}"><span><b>${T(TEN[k][0])}</b><small>${T(TEN[k][1])}</small></span><strong><em aria-hidden="true">${{ Y: '✓', M: '~', N: '✕' }[ten.list[k]]}</em> ${T(FIT[ten.list[k]])}</strong></li>`).join('')}</ul>` : `<p class="note">${L('Rasi is only one part of marriage matching. Choose both nakshatras above to see all 10 porutham.', 'ராசி, திருமணப் பொருத்தத்தின் ஒரு பகுதி மட்டுமே. 10 பொருத்தமும் பார்க்க மேலே இரு நட்சத்திரங்களையும் தேர்ந்தெடுங்கள்.')}</p>`;
+    const act = (me, you) => `<div class="card" style="--g:${Art.GLOW[lordOf(me.rasi)]}"><h3>${L('For', '')} ${full(me, false)}${L('', ' செய்ய வேண்டியது')}</h3><p>${L(`${T(RASI[you.rasi])} is ${T(HEART[you.rasi][0])}.`, `${T(RASI[you.rasi])}: ${T(HEART[you.rasi][0])}.`)}</p><p class="do2"><b aria-hidden="true">✓</b> ${T(HEART[you.rasi][1])}</p><p class="dont2"><b aria-hidden="true">✕</b> ${T(HEART[you.rasi][2])}</p><p><b>${L('In yourself:', 'உங்களிடம் கவனிக்க:')}</b> ${T(HEART[me.rasi][3])}</p></div>`;
+    const clash = CLASH[[a.rasi % 4, b.rasi % 4].sort().join('')];
+    const pa = R.palan(a.rasi, signs), pb = R.palan(b.rasi, signs), rank = { good: 0, mixed: 1, care: 2 };
+    const [easy, hard] = rank[pa.day] < rank[pb.day] ? [a, b] : [b, a];
+    const today = pa.day === pb.day ? T(TOGETHER[pa.day]) : L(`${full(easy)} has the easier day. Take the lead, and be patient with ${full(hard, false)}.`, `${full(easy)}: இன்று எளிதான நாள். நீங்கள் முன்னின்று, ${full(hard)} மீது பொறுமை காட்டுங்கள்.`);
+    const mini = (q, x) => `<div class="card" style="--g:${Art.GLOW[lordOf(q.rasi)]}"><h3>${full(q)} ${rate(x.day, SHORT)}</h3><p>${T(DAYS[x.h.Mo - 1][0])}</p></div>`;
+    const da = q => q.birth ? R.dashaNow(q.lon, +q.birth, now) : null, D = [da(a), da(b)];
+    const heads = (q, x, d) => {
+      const out = alerts(q.rasi, x, now);
+      if (x.good('Ju')) { const e = R.leaves(st.sys, 'Ju', now); out.push([L('Guru balam', 'குரு பலம்'), L(`Guru is ${ord(x.h.Ju)} from the rasi until ${fmt(e.end, st.place.tz)}: a supportive time for marriage talks and family steps.`, `${fmt(e.end, st.place.tz)} வரை குரு ராசிக்கு ${ord(x.h.Ju)} இடத்தில்: திருமணப் பேச்சுக்கும் குடும்ப முடிவுக்கும் ஆதரவான காலம்.`), 'good']); }
+      if (d) {
+        const soon = d.end - now < 365.25 * 864e5;
+        out.push([L(`${name(d.maha)} dasha, ${name(d.bukthi)} bukthi`, `${name(d.maha)} தசை, ${name(d.bukthi)} புக்தி`), `${T(DASHA_NOTE[d.maha])} ${L(`Bukthi until ${fmt(d.bukthiEnd, st.place.tz)}, dasha until ${fmt(d.end, st.place.tz)}.`, `புக்தி ${fmt(d.bukthiEnd, st.place.tz)} வரை, தசை ${fmt(d.end, st.place.tz)} வரை.`)}`, 'info']);
+        if (soon) out.push([L('The dasha changes within a year', 'ஒரு வருடத்துக்குள் தசை மாறுகிறது'), L('A change of dasha can feel unsettled for a while. Avoid big decisions close to that date.', 'தசை மாறும்போது சில காலம் நிலையின்மை தோன்றலாம். அந்தத் தேதியை ஒட்டிப் பெரிய முடிவு வேண்டாம்.'), 'care']);
+      }
+      return `<div class="card" style="--g:${Art.GLOW[lordOf(q.rasi)]}"><h3>${full(q)}</h3>${alertList(out)}</div>`;
+    };
+    const shared = [];
+    if (pa.sani && pb.sani) shared.push([L('Sani is testing you both', 'சனி இருவரையும் சோதிக்கிறார்'), L('Share the load, and don’t blame each other for a slow period.', 'பாரத்தைப் பகிருங்கள்; மந்தமான காலத்துக்கு ஒருவரை ஒருவர் குறை சொல்லாதீர்கள்.'), 'care']);
+    if (D[0] && D[1]) {
+      if (Math.abs(D[0].end - D[1].end) < 183 * 864e5) shared.push([L('Dasha sandhi', 'தசா சந்தி'), L(`Both dashas end within six months of each other (${fmt(D[0].end, st.place.tz)} and ${fmt(D[1].end, st.place.tz)}). Families usually ask a jothidar about this.`, `இருவரின் தசையும் ஆறு மாதத்துக்குள் முடிகிறது (${fmt(D[0].end, st.place.tz)}, ${fmt(D[1].end, st.place.tz)}). இதைப் பற்றிப் பொதுவாக ஜோதிடரிடம் கேட்பார்கள்.`), 'care']);
+      if (D[0].maha === D[1].maha) shared.push([L(`Both are in ${name(D[0].maha)} dasha`, `இருவருக்கும் ${name(D[0].maha)} தசை`), L('You go through the same lessons at the same time, so support each other.', 'ஒரே பாடத்தை ஒரே நேரத்தில் கற்கிறீர்கள்; ஒருவருக்கொருவர் துணையாக இருங்கள்.'), 'info']);
+    }
+    return `${head}<h3>${L('Why', 'காரணம்')}</h3><ul class="why">${why.map(([h, x, r]) => `<li class="w-${r}"><em aria-hidden="true">${RM[r]}</em><span><b>${h}</b><br>${x}</span></li>`).join('')}</ul>${tenBox}
+      <h2 class="gap">${L('How each should act', 'ஒவ்வொருவரும் எப்படி நடக்க வேண்டும்')}</h2><div class="cards">${act(a, b)}${act(b, a)}</div>
+      <h2 class="gap">${L('Where you may fight', 'எங்கே சண்டை வரலாம்')}</h2><p class="big">${T(clash[0])}</p><p><b>${L('To make up:', 'சமாதானம் ஆக:')}</b> ${T(clash[1])}</p>
+      <h2 class="gap">${L('Today for you two', 'இன்று உங்கள் இருவருக்கும்')}</h2><p class="big">${today}</p><div class="cards">${mini(a, pa)}${mini(b, pb)}</div>
+      <h2 class="gap">${L('Heads-up', 'முன்கூட்டியே அறிய')}</h2>${shared.length ? `<div class="shared">${alertList(shared)}</div>` : ''}<div class="cards">${heads(a, pa, D[0])}${heads(b, pb, D[1])}</div>${D[0] && D[1] ? '' : `<p class="note">${L('To see the running dasha too, tap “Use birth details” above for each person.', 'நடப்பு தசையும் பார்க்க, மேலே ஒவ்வொருவருக்கும் “பிறந்த விவரம் சேர்” என்பதைத் தொடுங்கள்.')}</p>`}
+      <p class="note">${L(`Calculated for ${calcLine(now)}. Porutham is counted from the girl to the boy, and traditions differ on some rules. Use this as guidance, not as the final word on a relationship; for a marriage, have both full horoscopes checked.`, `கணக்கிட்ட நேரம்: ${calcLine(now)}. பொருத்தம் பெண்ணிலிருந்து ஆணுக்கு எண்ணப்படுகிறது; சில விதிகள் மரபுக்கு மரபு மாறும். இது வழிகாட்டி மட்டுமே, உறவின் இறுதி முடிவல்ல; திருமணத்துக்கு இரு முழு ஜாதகங்களையும் பார்க்கவும்.`)}</p>`;
+  }
+  /** Birth details for one side, from the people saved on the Dasha page or typed in. */
+  function askBirth(s) {
+    const d = $('#birthDialog'), people = store.get('people', []); let place = st.place;
+    d.innerHTML = `<h2 id="bt">${L('Birth details', 'பிறந்த விவரம்')}: ${T(SIDE[s])}</h2>${people.length ? `<p class="soft">${L('Saved on this device:', 'இந்தச் சாதனத்தில்:')}</p><div class="people">${people.map((p, i) => `<button class="plain" type="button" data-who="${i}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+      <form class="bform"><label class="f">${L('Name (optional)', 'பெயர் (விருப்பம்)')}<input class="bare" name="name" maxlength="40" autocomplete="off"></label><label class="f">${L('Birth date', 'பிறந்த தேதி')}<input class="bare" name="d" type="date" min="1600-01-01" max="2399-12-31" required></label><label class="f">${L('Birth time', 'பிறந்த நேரம்')}<input class="bare" name="t" type="time" required></label><label class="f">${L('Birth place', 'பிறந்த ஊர்')}<button type="button" class="bare" data-place>${esc(place.name.split(',')[0])}</button></label><button class="go">${L('Use these', 'இதைப் பயன்படுத்து')}</button></form><button class="plain" data-close>${L('Cancel', 'வேண்டாம்')}</button>`;
+    const use = b => { pair[s] = { birth: b }; keepPair(); d.close(); drawMatch(); };
+    $$('[data-who]', d).forEach(b => b.onclick = () => use(people[b.dataset.who]));
+    $('[data-place]', d).onclick = () => pickPlace(p => { place = p; $('[data-place]', d).textContent = p.name.split(',')[0]; });
+    $('form', d).onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); use({ name: f.get('name').trim(), d: f.get('d'), t: f.get('t'), place }); };
+    $('[data-close]', d).onclick = () => d.close();
+    d.showModal();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; const t = tab()[0]; if (t === 'palan') drawPalan(); else if (t === 'match' && !$('dialog[open]')) drawMatch(); });
 
   /* ---------- Dasha bukthi ---------- */
   let form = { name: '', d: '', t: '', place: CITIES[0] };
@@ -369,13 +514,15 @@
   }
 
   /* ---------- Frame ---------- */
-  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['rasis', ['Rasis', 'ராசிகள்'], rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage]];
+  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['palan', ['Palan', 'பலன்'], palanPage], ['rasis', null, rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['match', ['Match', 'பொருத்தம்'], matchPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage]];
+  const ICON = { sky: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', palan: '<path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.600l-5.600 3.400L8 13.700 3 9.500 9.500 9z"/>', dasha: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/>', match: '<path d="M12 20C5.500 15.500 3 12 3 8.500 3 6 5 4 7.500 4 9.300 4 11 5 12 6.700 13 5 14.700 4 16.500 4 19 4 21 6 21 8.500c0 3.500-2.500 7-9 11.500z"/>', study: '<circle cx="12" cy="12" r="4.500"/><ellipse cx="12" cy="12" rx="10" ry="3.800" transform="rotate(-25 12 12)"/>' };
+  const PARENT = { rasis: 'palan', friends: 'study' };
   const tab = () => TABS.find(t => '#' + t[0] === location.hash) || TABS[0];
   function show(move) {
     document.documentElement.lang = ta ? 'ta' : 'en';
     const t = tab();
     stop();
-    $('#nav').innerHTML = TABS.filter(x => x[1]).map(x => `<a href="#${x[0]}"${x === t || (x[0] === 'study' && t[0] === 'friends') ? ' aria-current="page"' : ''}>${T(x[1])}</a>`).join('');
+    $('#nav').innerHTML = TABS.filter(x => x[1]).map(x => `<a href="#${x[0]}"${x[0] === (PARENT[t[0]] || t[0]) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[x[0]]}</svg>${T(x[1])}</a>`).join('');
     $('#nav').setAttribute('aria-label', L('Pages', 'பக்கங்கள்'));
     $('#lang').textContent = ta ? 'English' : 'தமிழ்';
     drawInstall();
