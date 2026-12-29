@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Navagraha">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -16,10 +17,12 @@
 <header>
   <a class="brand" href="#sky">நவகிரகம்</a>
   <nav id="nav"></nav>
+  <button class="install" id="install" hidden></button>
   <button class="plain" id="lang"></button>
 </header>
 <main id="main" tabindex="-1"></main>
 <dialog id="placeDialog"></dialog>
+<dialog id="installDialog" aria-labelledby="it"></dialog>
 <dialog id="rasiDialog" aria-labelledby="rt"></dialog>
 <noscript>This app needs JavaScript to calculate the planets.</noscript>
 <script src="vendor/astronomy.browser.min.js"></script>

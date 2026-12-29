@@ -9,7 +9,12 @@ See where the nine planets are at any moment, in both **Thirukanitha** and **Vak
 | Dasha | Birth date, time and place give rasi, nakshatra, lagnam and the 120-year dasha, bukthi and antaram, with rings for how much is over. |
 | Planets | A card for each planet and a quiz, plus friends and enemies with the stories behind them. |
 
-Tamil and English. Works on laptop and phone, can be installed, and works offline after the first visit.
+Tamil and English. Works on laptop and phone, and works offline after the first visit.
+
+Install it like an app:
+- **Android (Chrome):** tap **Install** at the top, or ⋮ menu > **Install app**.
+- **iPhone (Safari):** Share > **Add to Home Screen**.
+- **Laptop (Chrome or Edge):** click **Install** at the top.
 
 ## Run it
 Plain HTML, CSS and JavaScript, with nothing to build. Run `python3 -m http.server` in this folder and open http://localhost:8000.

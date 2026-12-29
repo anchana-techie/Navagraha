@@ -378,9 +378,39 @@
     $('#nav').innerHTML = TABS.filter(x => x[1]).map(x => `<a href="#${x[0]}"${x === t || (x[0] === 'study' && t[0] === 'friends') ? ' aria-current="page"' : ''}>${T(x[1])}</a>`).join('');
     $('#nav').setAttribute('aria-label', L('Pages', 'பக்கங்கள்'));
     $('#lang').textContent = ta ? 'English' : 'தமிழ்';
+    drawInstall();
     t[2]();
     if (move) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   }
+  /* ---------- Install ---------- */
+  let installEvent = null, justInstalled = false;
+  const installed = () => justInstalled || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function drawInstall() {
+    const b = $('#install');
+    b.hidden = installed();
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span>${L('Install', 'நிறுவு')}</span>`;
+    b.setAttribute('aria-label', L('Install the app', 'நிறுவு: செயலியை நிறுவ'));
+  }
+  function installBox(title, body) {
+    const d = $('#installDialog');
+    d.innerHTML = `<img src="icons/icon-192.png" width="72" height="72" alt=""><h2 id="it">${title}</h2>${body}<button class="go">${L('Close', 'மூடு')}</button>`;
+    $('.go', d).onclick = () => d.close();
+    if (!d.open) d.showModal();
+  }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+  addEventListener('appinstalled', () => {
+    installEvent = null; justInstalled = true; drawInstall();
+    installBox(L('Installed', 'நிறுவப்பட்டது'), `<p>${L('Open Navagraha from your home screen or app list.', 'முகப்புத் திரை அல்லது செயலிகள் பட்டியலிலிருந்து Navagraha-வைத் திறக்கவும்.')}</p>`);
+  });
+  $('#install').onclick = () => {
+    if (installEvent) { const e = installEvent; installEvent = null; e.prompt(); return; }
+    // No install box from the browser (iPhone, or it was closed once): show the steps
+    const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const steps = ios ? [L('Open this page in Safari.', 'இந்தப் பக்கத்தை Safari-யில் திறக்கவும்.'), L('Tap the Share button.', 'Share பொத்தானைத் தொடவும்.'), L('Tap “Add to Home Screen”, then “Add”.', '“Add to Home Screen”, பிறகு “Add” என்பதைத் தொடவும்.')]
+      : /android/i.test(ua) ? [L('Open this page in Chrome.', 'இந்தப் பக்கத்தை Chrome-இல் திறக்கவும்.'), L('Tap the ⋮ menu at the top right.', 'மேல் வலதுபுறம் உள்ள ⋮ மெனுவைத் தொடவும்.'), L('Tap “Install app” or “Add to Home screen”.', '“Install app” அல்லது “Add to Home screen” என்பதைத் தொடவும்.')]
+      : [L('Open this page in Chrome or Edge.', 'இந்தப் பக்கத்தை Chrome அல்லது Edge-இல் திறக்கவும்.'), L('Click the install icon at the right end of the address bar.', 'முகவரிப் பட்டையின் வலது முனையில் உள்ள நிறுவும் ஐகானைச் சொடுக்கவும்.')];
+    installBox(L('Install Navagraha', 'Navagraha-வை நிறுவ'), `<ol>${steps.map(t => `<li>${t}</li>`).join('')}</ol><p class="soft">${L('Already installed? Open it from your home screen or app list.', 'ஏற்கனவே நிறுவியுள்ளீர்களா? முகப்புத் திரை அல்லது செயலிகள் பட்டியலிலிருந்து திறக்கவும்.')}</p>`);
+  };
   $('#defs').innerHTML = `<svg aria-hidden="true">${Art.defs()}</svg>`;
   $('#lang').onclick = () => { ta = !ta; store.set('lang', ta ? 'ta' : 'en'); show(); };
   addEventListener('hashchange', () => show(true));
