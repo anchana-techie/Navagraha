@@ -425,22 +425,33 @@
   const ALTAR = ['Ke', 'Ju', 'Me', 'Sa', 'Su', 'Ve', 'Ra', 'Ma', 'Mo'];
   const nakOf = k => NAK.filter((_, i) => Engine.ORDER[i % 9] === k);
   function studyPage() {
-    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 104)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet, then play to learn it. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொட்டு, விளையாடிக் கற்றுக்கொள்ளுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 104)}${name(k)}<i class="lb"><i></i></i></button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
     $$('.altar button').forEach(b => b.onclick = () => { st.planet = b.dataset.k; card(); if (innerWidth < 1000) $('#card').scrollIntoView({ block: 'start' }); });
     card(); quizStart();
+  }
+  const learn = Play({ $, $$, L, T, name, store, nakOf });
+  /** How much of each planet is learned: a bar under every planet and a line on the card. */
+  function learned() {
+    if (!$('.altar')) return;
+    $$('.altar button').forEach(b => { const [a, n, part] = learn.progress(b.dataset.k); $('.lb i', b).style.width = part * 100 + '%'; b.setAttribute('aria-label', `${name(b.dataset.k)}, ${L(`${a} of ${n} facts learned`, `${n}-ல் ${a} கற்றாயிற்று`)}`); });
+    const [a, n] = learn.progress(st.planet), any = Engine.KEYS.some(k => learn.progress(k)[2]);
+    $('#learned').innerHTML = `${a === n ? L(`You know all ${n} facts about ${name(st.planet)}.`, `${name(st.planet)} பற்றிய ${n} விவரமும் தெரியும்.`) : L(`${a} of ${n} facts learned. Two right answers in a row and a fact is yours.`, `${n}-ல் ${a} கற்றாயிற்று. தொடர்ந்து இரண்டு முறை சரியாகச் சொன்னால் ஒரு விவரம் உங்களுடையது.`)}${any ? ` <button class="plain" id="fresh">${L('Start over', 'முதலிலிருந்து')}</button>` : ''}`;
+    if (any) $('#fresh').onclick = e => { if (e.target.dataset.sure) { learn.reset(); learned(); } else { e.target.dataset.sure = 1; e.target.textContent = L('Tap again to erase all nine', 'ஒன்பதையும் அழிக்க மீண்டும் தொடுங்கள்'); } };
   }
   function card() {
     const k = st.planet, p = P[k];
     $$('.altar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
     const rel = r => Object.keys(SEES[k]).filter(o => SEES[k][o] === r).map(name).join(', ') || L('None', 'யாருமில்லை');
     const row = (h, v, s) => `<div><small>${h}</small>${v}${s ? `<small>${s}</small>` : ''}</div>`, V = T(VARIES);
-    $('#card').innerHTML = `<div class="hero">${Art.big(k, 190)}<div><h2 style="font-size:34px">${name(k)}</h2><span class="soft">${ta ? T(p.role) : `${p.e}. ${T(p.role)}`}</span></div></div><p>${T(p.about)}</p><div class="dl">
+    $('#card').innerHTML = `<div class="hero">${Art.big(k, 190)}<div><h2 style="font-size:34px">${name(k)}</h2><span class="soft">${ta ? T(p.role) : `${p.e}. ${T(p.role)}`}</span></div></div><p>${T(p.about)}</p><div class="hook" style="--g:${Art.GLOW[k]}"><b>${L('Remember it like this', 'இப்படி நினைவில் வையுங்கள்')}</b>${T(HOOK[k])}</div><p class="learned" id="learned"></p><div id="play1"></div><details class="facts"><summary>${L(`All facts about ${name(k)}`, `${name(k)} பற்றிய எல்லா விவரமும்`)}</summary><div class="dl">
       ${row(L('Day', 'கிழமை'), p.day ? T(p.day) : L('No day of its own', 'தனிக் கிழமை இல்லை'))}${row(L('Favourable colour', 'உகந்த நிறம்'), T(p.colour))}${row(L('Rasi adhibadhi of', 'ராசி அதிபதி'), p.rules.length ? p.rules.map(i => T(RASI[i])).join(', ') : V)}
       ${row(L('Nakshatras', 'நட்சத்திரங்கள்'), nakOf(k).map(T).join(', '))}${row(L('Dasha length', 'தசை காலம்'), `${Engine.YEARS[k]} ${L('years', 'வருடங்கள்')}`)}${row(L('Time in one rasi', 'ஒரு ராசியில் தங்கும் காலம்'), T(p.stay))}
       ${row(L('Uchcham (strongest)', 'உச்சம்'), p.exalt ? `${T(RASI[p.exalt[0]])} ${p.exalt[1]}°` : V)}${row(L('Neecham (weakest)', 'நீசம்'), p.fall != null ? `${T(RASI[p.fall])} ${p.exalt[1]}°` : V)}${row(L('Looks at these places from itself', 'பார்வை'), p.looks || V)}
       ${row(L('Gem', 'ரத்தினம்'), T(p.gem))}${row(L('Grain', 'தானியம்'), T(p.grain))}${row(L('Direction', 'திசை'), p.dir ? T(p.dir) : V)}
       ${row(L('Navagraha temple', 'நவகிரகத் தலம்'), T(p.temple))}${row(L('Friends', 'நட்பு'), `<span class="F">${rel('F')}</span>`)}${row(L('Enemies', 'பகை'), `<span class="E">${rel('E')}</span>`)}</div>
-      ${k === 'Ra' || k === 'Ke' ? `<p class="note">${L('Rahu and Ketu’s friends and enemies are the commonly taught ones. Not every tradition agrees.', 'ராகு, கேதுவின் நட்பு, பகை பொதுவாகச் சொல்லப்படுபவை. எல்லா மரபும் ஏற்பதில்லை.')}</p>` : ''}`;
+      ${k === 'Ra' || k === 'Ke' ? `<p class="note">${L('Rahu and Ketu’s friends and enemies are the commonly taught ones. Not every tradition agrees.', 'ராகு, கேதுவின் நட்பு, பகை பொதுவாகச் சொல்லப்படுபவை. எல்லா மரபும் ஏற்பதில்லை.')}</p>` : ''}</details>`;
+    learn.panel($('#play1'), k, x => { st.planet = x; card(); }, learned);
+    learned();
   }
   let quiz;
   const pick = a => a[Math.floor(Math.random() * a.length)];
