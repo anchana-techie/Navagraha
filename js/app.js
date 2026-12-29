@@ -348,7 +348,7 @@
     }
     for (const o of Engine.KEYS) {
       const [x, y] = at[o], r = SEES[k][o];
-      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#070A38" stroke="${o === k ? '#8DBBFF' : r ? COL[r] : '#2A3494'}" stroke-width="${o === k ? 5 : 2}"/><image href="img/${o}.webp" x="${x - 36}" y="${y - 36}" width="72" height="72"/><text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#8DBBFF' : '#FFFFFF'}" stroke="#070A38" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
+      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#070A38" stroke="${o === k ? '#8DBBFF' : r ? COL[r] : '#2A3494'}" stroke-width="${o === k ? 5 : 2}"/><image href="${Art.src(o)}" x="${x - 36}" y="${y - 36}" width="72" height="72"/><text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#8DBBFF' : '#FFFFFF'}" stroke="#070A38" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
     }
     $('#web').innerHTML = s + '</svg>';
     $$('.node').forEach(n => { const go = () => { const o = n.dataset.k; st.pair = [o, st.from === o ? st.pair[1] : st.from]; st.from = o; drawWeb(true); }; n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
@@ -388,5 +388,10 @@
   addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; if (tab()[0] === 'sky') drawSky(); else if (tab()[0] === 'friends') friendsPage(); else if (tab()[0] === 'dasha' && st.birth) dashaOut(); });
   show();
   document.fonts?.ready.then(() => { if (tab()[0] === 'sky') drawSky(); });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && isSecureContext) {
+    // When a new version arrives during a visit, load it once straight away
+    const had = navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  }
 })();

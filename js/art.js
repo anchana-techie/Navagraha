@@ -5,7 +5,9 @@ const Art = (() => {
   const lordOf = sign => Object.keys(P).find(k => P[k].rules.includes(sign));
   const defs = () => '<defs>' + Object.entries(P).map(([k, { c }]) => `<radialGradient id="g${k}" cx=".32" cy=".26" r=".95"><stop stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient><radialGradient id="h${k}"><stop stop-color="${GLOW[k]}" stop-opacity=".6"/><stop offset=".5" stop-color="${GLOW[k]}" stop-opacity=".2"/><stop offset="1" stop-color="${GLOW[k]}" stop-opacity="0"/></radialGradient><linearGradient id="b${k}" x2=".4" y2="1"><stop stop-color="${GLOW[k]}"/><stop offset="1" stop-color="${GLOW[k]}" stop-opacity=".62"/></linearGradient>`).join('') + '</defs>';
   const orb = (k, x, y, r, plain) => (plain ? '' : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.8)}" fill="url(#h${k})"/>`) + `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="url(#g${k})"/>`;
-  const photo = (k, size) => `<img class="orb" src="img/${k}.webp" width="${size}" height="${size}" alt="" decoding="async">`;
+  // Give a changed picture a new file name, so phones don't keep showing the old one
+  const src = k => `img/${{ Ra: 'Ra-shadow' }[k] || k}.webp`;
+  const photo = (k, size) => `<img class="orb" src="${src(k)}" width="${size}" height="${size}" alt="" decoding="async">`;
   /** Small planet mark. From 20 px up it is the picture; below that a plain coloured ball reads better. */
   const icon = (k, size = 20) => size >= 20 ? photo(k, Math.round(size * 1.35)) : `<svg class="orb" width="${size}" height="${size}" viewBox="-51 -51 102 102" aria-hidden="true">${orb(k, 0, 0, 50, true)}</svg>`;
   const big = photo;
@@ -23,5 +25,5 @@ const Art = (() => {
     });
     return s + `<text x="150" y="147" text-anchor="middle" font-size="25" font-weight="700" fill="#fff">${centre[0]}</text><text x="150" y="171" text-anchor="middle" font-size="18" font-weight="600" fill="#B9C1F2">${centre[1]}</text></svg>`;
   }
-  return { GLOW, defs, orb, icon, big, figure, rings };
+  return { GLOW, src, defs, orb, icon, big, figure, rings };
 })();
