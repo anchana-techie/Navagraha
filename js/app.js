@@ -425,7 +425,7 @@
   const ALTAR = ['Ke', 'Ju', 'Me', 'Sa', 'Su', 'Ve', 'Ra', 'Ma', 'Mo'];
   const nakOf = k => NAK.filter((_, i) => Engine.ORDER[i % 9] === k);
   function studyPage() {
-    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 104)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
+    $('#main').innerHTML = `<div class="wrap page">${subTabs('study')}<h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 104)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
     $$('.altar button').forEach(b => b.onclick = () => { st.planet = b.dataset.k; card(); if (innerWidth < 1000) $('#card').scrollIntoView({ block: 'start' }); });
     card(); quizStart();
   }
@@ -476,7 +476,7 @@
   /* ---------- Friends and enemies ---------- */
   const COL = { F: '#6FF0AE', N: '#A9B0E0', E: '#FF8E9C' };
   function friendsPage() {
-    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends" aria-current="page">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Friends and enemies', 'நட்பும் பகையும்')}</h1><p class="soft">${L('Tap a planet to see how it feels about the others. Some feelings go only one way.', 'ஒரு கிரகத்தைத் தொட்டு, மற்றவர்களை அது எப்படிப் பார்க்கிறது என்று அறியுங்கள். சில உறவுகள் ஒருதலையானவை.')}</p><div class="two" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px" id="fr"><div id="web"></div><div id="info"></div></div>
+    $('#main').innerHTML = `<div class="wrap page">${subTabs('friends')}<h1>${L('Friends and enemies', 'நட்பும் பகையும்')}</h1><p class="soft">${L('Tap a planet to see how it feels about the others. Some feelings go only one way.', 'ஒரு கிரகத்தைத் தொட்டு, மற்றவர்களை அது எப்படிப் பார்க்கிறது என்று அறியுங்கள். சில உறவுகள் ஒருதலையானவை.')}</p><div class="two" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px" id="fr"><div id="web"></div><div id="info"></div></div>
       <h2 style="margin-top:44px">${L('The full table', 'முழு அட்டவணை')}</h2><div class="scroll"><table><thead><tr><th>${L('Planet', 'கிரகம்')}</th><th>${L('Sees as friends', 'நட்பு')}</th><th>${L('Neutral', 'சமம்')}</th><th>${L('Sees as enemies', 'பகை')}</th></tr></thead><tbody>${Engine.KEYS.map(k => `<tr><td><b>${Art.icon(k)}${name(k)}</b></td>${['F', 'N', 'E'].map(r => `<td class="${r}">${Object.keys(SEES[k]).filter(o => SEES[k][o] === r).map(name).join(', ') || L('None', 'யாருமில்லை')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="note">${L('This is natural friendship (naisargika maitri) from the Parashara tradition. It covers seven planets; the Rahu and Ketu rows are commonly taught, but traditions differ. In a real chart, friendship also changes with where the planets sit.', 'இது பராசர மரபின் இயற்கை நட்பு (நைசர்கிக மைத்ரி). இது ஏழு கிரகங்களுக்கானது; ராகு, கேது வரிசைகள் பொதுவாகச் சொல்லப்படுபவை, மரபுக்கு மரபு மாறும். ஜாதகத்தில் கிரகங்கள் நிற்கும் இடத்தைப் பொறுத்தும் நட்பு மாறும்.')}</p></div>`;
     if (innerWidth < 1000) $('#fr').style.gridTemplateColumns = '1fr';
@@ -513,10 +513,82 @@
     box.innerHTML = line(a, b) + line(b, a) + (r1 && r2 && r1 !== r2 ? `<p class="tag">${L('A one-sided feeling.', 'ஒருதலை உறவு.')}</p>` : '') + (tale ? `<p style="margin-top:10px">${T(tale)}</p>` : '');
   }
 
+  /* ---------- Uchcham and neecham ---------- */
+  const SEVEN = Engine.KEYS.filter(k => P[k].exalt), up = k => P[k].exalt[0], down = k => P[k].fall;
+  // Neecham is always opposite uchcham, and these planets swap places, so four lines cover all seven
+  const SWAP = [['Su', 'Sa'], ['Ju', 'Ma'], ['Me', 'Ve'], ['Mo']];
+  let uc = { mode: 'see', k: 'Su', step: 0, miss: 0, slip: false, wait: [] }, ucDone = store.get('uchcham', {});
+  const subTabs = on => `<div class="tabs sub">${[['study', ['Study', 'அறிவோம்']], ['friends', ['Friends and enemies', 'நட்பும் பகையும்']], ['uchcham', ['Uchcham', 'உச்சம்']]].map(([h, w]) => `<a class="tab" href="#${h}"${h === on ? ' aria-current="page"' : ''}>${T(w)}</a>`).join('')}</div>`;
+  function uchchamPage() {
+    $('#main').innerHTML = `<div class="wrap page">${subTabs('uchcham')}<h1>${L('Uchcham, neecham', 'உச்சம், நீசம்')}</h1>
+      <div class="tabs ucmode" role="group">${[['see', ['See the chart', 'கட்டத்தைப் பார்']], ['try', ['Practise', 'பயிற்சி']]].map(([m, w]) => `<button class="tab" data-m2="${m}">${T(w)}</button>`).join('')}</div>
+      <div class="uc"><div><div class="ucpick"><label class="f">${L('Planet', 'கிரகம்')}<select class="bare" id="ucsel"></select></label></div>
+      <div class="ucb" id="ucb">${RASI.map((x, i) => `<button data-u="${i}" style="grid-area:${AREA[i]};--g:${Art.GLOW[lordOf(i)]}"><b>${T(x)}</b><span></span></button>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div><svg class="ucline" viewBox="0 0 100 100" aria-hidden="true"><line/></svg></div></div>
+      <div class="ucside"><h2>${L('Only 4 things to remember', 'நினைவில் வைக்க 4 மட்டும்')}</h2><p>${L('Neecham is always the rasi exactly opposite uchcham. And these pairs simply swap places:', 'உச்சத்துக்கு நேர் எதிர் ராசியே எப்போதும் நீசம். இந்த ஜோடிகள் இடம் மாறிக்கொள்ளும்:')}</p>
+      <ul class="swap">${SWAP.map(([a, b]) => `<li><button data-sw="${a}">${Art.icon(a, 28)}<span><b>${name(a)}${b ? ` ⇄ ${name(b)}` : ''}</b><small>${T(RASI[up(a)])} ⇄ ${T(RASI[down(a)])}${b ? '' : L(', on his own', ', தனியாக')}</small></span>${b ? Art.icon(b, 28) : ''}</button></li>`).join('')}</ul>
+      <p class="note">${L('Rahu and Ketu are left out because traditions differ on their uchcham and neecham.', 'ராகு, கேதுவின் உச்ச நீசம் மரபுக்கு மரபு மாறுவதால் சேர்க்கப்படவில்லை.')}</p></div></div></div>`;
+    $$('[data-m2]').forEach(b => b.onclick = () => { if (b.dataset.m2 === 'try') ucStart(ucNext()); else { uc.mode = 'see'; ucDraw(); } });
+    $('#ucsel').onchange = e => { if (uc.mode === 'try') ucStart(e.target.value); else { uc.k = e.target.value; ucDraw(); } $('#ucsel').focus(); };
+    $$('[data-sw]').forEach(b => b.onclick = () => { uc.mode = 'see'; uc.k = b.dataset.sw; ucDraw(); if (innerWidth < 1000) $('.ucmode').scrollIntoView({ block: 'start' }); });
+    $$('[data-u]').forEach(b => b.onclick = () => ucTap(+b.dataset.u));
+    ucDraw();
+  }
+  /** The next planet to practise: one that was missed (after a short gap), then the ones not yet known. */
+  function ucNext() {
+    const due = uc.wait.find(w => w.gap <= 0);
+    if (due) return due.k;
+    return SEVEN.find(k => !ucDone[k] && k !== uc.k && !uc.wait.some(w => w.k === k)) || uc.wait.find(w => w.k !== uc.k)?.k || uc.wait[0]?.k || SEVEN.find(k => !ucDone[k]) || SEVEN[(SEVEN.indexOf(uc.k) + 1) % 7];
+  }
+  function ucStart(k) { Object.assign(uc, { mode: 'try', k, step: 0, miss: 0, slip: false, bad: null }); ucDraw(); }
+  function ucTap(i) {
+    if (uc.mode === 'see') {   // a tap on the full chart shows the planet of that rasi
+      const k = SEVEN.find(k => up(k) === i) || SEVEN.find(k => down(k) === i);
+      if (k) { uc.k = k; ucDraw(); } return;
+    }
+    if (uc.step > 1) return;
+    const want = uc.step ? down(uc.k) : up(uc.k);
+    uc.bad = null;
+    if (i === want) { uc.step++; uc.miss = 0; }
+    else { uc.slip = true; uc.bad = i; if (++uc.miss > 1) { uc.step++; uc.miss = 0; uc.told = want; } }
+    if (uc.step > 1) {
+      uc.wait = uc.wait.filter(w => w.k !== uc.k).map(w => ({ ...w, gap: w.gap - 1 }));
+      if (uc.slip) { delete ucDone[uc.k]; uc.wait.push({ k: uc.k, gap: 2 }); } else ucDone[uc.k] = 1;
+      store.set('uchcham', ucDone);
+    }
+    ucDraw();
+  }
+  function ucDraw() {
+    const { k, mode, step } = uc, see = mode === 'see', u = up(k), d = down(k), n = SEVEN.filter(x => ucDone[x]).length;
+    $$('[data-m2]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m2 === mode));
+    $('#ucsel').innerHTML = SEVEN.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${name(x)}${ucDone[x] ? ' ✓' : ''}</option>`).join('');
+    $$('[data-u]').forEach((b, i) => {
+      const showU = i === u && (see || step > 0), showD = i === d && (see || step > 1);
+      b.className = (showU ? 'isU' : showD ? 'isD' : '') + (uc.bad === i && !see ? ' bad' : '');
+      const all = SEVEN.filter(x => up(x) === i).map(x => ['U', x]).concat(SEVEN.filter(x => down(x) === i).map(x => ['D', x]));
+      $('span', b).innerHTML = see ? all.map(([m, x]) => `<i class="p${m}${x === k ? ' me' : ''}">${mark(m)}${name(x)}</i>`).join('') : showU ? `<i class="pU me">${mark('U')}${L('Uchcham', 'உச்சம்')}</i>` : showD ? `<i class="pD me">${mark('D')}${L('Neecham', 'நீசம்')}</i>` : '';
+    });
+    // a line between the two opposite boxes
+    const at = i => CELL[i].map(x => x * 25 + 12.5), line = $('.ucline line'), on = see || step > 1;
+    line.parentNode.classList.toggle('on', on);
+    if (on) { const [y1, x1] = at(u), [y2, x2] = at(d); Object.entries({ x1, y1, x2, y2 }).forEach(([a, v]) => line.setAttribute(a, v)); }
+    const fact = `<b class="pU">▲ ${T(RASI[u])} ${P[k].exalt[1]}°</b><b class="pD">▼ ${T(RASI[d])} ${P[k].exalt[1]}°</b>`;
+    let mid = `${Art.big(k, 74)}<strong>${name(k)}</strong>`;
+    if (see) mid += fact;
+    else if (step < 2) {
+      const own = uc.bad === null ? null : SEVEN.find(x => (step ? down : up)(x) === uc.bad);
+      const hint = uc.told !== undefined && step ? L(`It is ${T(RASI[uc.told])}.`, `சரியான விடை ${T(RASI[uc.told])}.`) : uc.bad === null ? '' : own ? L(`That is ${name(own)}’s.`, `அது ${name(own)}-க்கு.`) : L('Not there. Try again.', 'அங்கே இல்லை. மீண்டும்.');
+      mid += `${hint ? `<em class="hint">${hint}</em>` : ''}<span class="q">${step ? L('Now tap the neecham rasi', 'இப்போது நீச ராசியைத் தொடுங்கள்') : L('Tap the uchcham rasi', 'உச்ச ராசியைத் தொடுங்கள்')}</span>`;
+    } else mid += `${fact}<button class="go" id="ucgo">${n === 7 && !uc.wait.length ? L('Again', 'மீண்டும்') : L('Next', 'அடுத்து')}</button>`;
+    if (!see && (step < 2 || (n === 7 && !uc.wait.length))) mid += `<small>${n === 7 ? L('All 7 known', '7-ம் தெரியும்') : L(`${n} of 7 known`, `7-ல் ${n} தெரியும்`)}</small>`;
+    uc.told = undefined;
+    $('#ucmid').innerHTML = mid;
+    const go = $('#ucgo'); if (go) go.onclick = () => { if (n === 7 && !uc.wait.length) { ucDone = {}; store.set('uchcham', ucDone); } ucStart(ucNext()); };
+  }
+
   /* ---------- Frame ---------- */
-  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['palan', ['Palan', 'பலன்'], palanPage], ['rasis', null, rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['match', ['Match', 'பொருத்தம்'], matchPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage]];
+  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['palan', ['Palan', 'பலன்'], palanPage], ['rasis', null, rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['match', ['Match', 'பொருத்தம்'], matchPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage], ['uchcham', null, uchchamPage]];
   const ICON = { sky: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', palan: '<path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.600l-5.600 3.400L8 13.700 3 9.500 9.500 9z"/>', dasha: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/>', match: '<path d="M12 20C5.500 15.500 3 12 3 8.500 3 6 5 4 7.500 4 9.300 4 11 5 12 6.700 13 5 14.700 4 16.500 4 19 4 21 6 21 8.500c0 3.500-2.500 7-9 11.500z"/>', study: '<circle cx="12" cy="12" r="4.500"/><ellipse cx="12" cy="12" rx="10" ry="3.800" transform="rotate(-25 12 12)"/>' };
-  const PARENT = { rasis: 'palan', friends: 'study' };
+  const PARENT = { rasis: 'palan', friends: 'study', uchcham: 'study' };
   const tab = () => TABS.find(t => '#' + t[0] === location.hash) || TABS[0];
   function show(move) {
     document.documentElement.lang = ta ? 'ta' : 'en';
