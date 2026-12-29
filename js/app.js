@@ -280,7 +280,7 @@
   const ALTAR = ['Ke', 'Ju', 'Me', 'Sa', 'Su', 'Ve', 'Ra', 'Ma', 'Mo'];
   const nakOf = k => NAK.filter((_, i) => Engine.ORDER[i % 9] === k);
   function studyPage() {
-    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 88)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
+    $('#main').innerHTML = `<div class="wrap page"><div class="tabs sub"><a class="tab" href="#study" aria-current="page">${L('Study', 'அறிவோம்')}</a><a class="tab" href="#friends">${L('Friends and enemies', 'நட்பும் பகையும்')}</a></div><h1>${L('Planets study', 'கிரகங்களை அறிவோம்')}</h1><p class="soft">${L('Tap a planet. They stand as in a Navagraha sannidhi, with Suriyan in the centre.', 'நவகிரக சன்னிதியில் உள்ளதுபோல் சூரியன் நடுவில். ஒரு கிரகத்தைத் தொடுங்கள்.')}</p><div class="two" style="margin-top:22px"><div class="altar" role="group">${ALTAR.map(k => `<button data-k="${k}" style="--g:${Art.GLOW[k]}" aria-pressed="false">${Art.big(k, 104)}${name(k)}</button>`).join('')}</div><div id="card" aria-live="polite"></div></div><section class="quiz" id="quiz"></section></div>`;
     $$('.altar button').forEach(b => b.onclick = () => { st.planet = b.dataset.k; card(); if (innerWidth < 1000) $('#card').scrollIntoView({ block: 'start' }); });
     card(); quizStart();
   }
@@ -289,7 +289,7 @@
     $$('.altar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
     const rel = r => Object.keys(SEES[k]).filter(o => SEES[k][o] === r).map(name).join(', ') || L('None', 'யாருமில்லை');
     const row = (h, v, s) => `<div><small>${h}</small>${v}${s ? `<small>${s}</small>` : ''}</div>`, V = T(VARIES);
-    $('#card').innerHTML = `<div class="hero">${Art.big(k, 130)}<div><h2 style="font-size:34px">${name(k)}</h2><span class="soft">${ta ? T(p.role) : `${p.e}. ${T(p.role)}`}</span></div></div><p>${T(p.about)}</p><div class="dl">
+    $('#card').innerHTML = `<div class="hero">${Art.big(k, 190)}<div><h2 style="font-size:34px">${name(k)}</h2><span class="soft">${ta ? T(p.role) : `${p.e}. ${T(p.role)}`}</span></div></div><p>${T(p.about)}</p><div class="dl">
       ${row(L('Day', 'கிழமை'), p.day ? T(p.day) : L('No day of its own', 'தனிக் கிழமை இல்லை'))}${row(L('Favourable colour', 'உகந்த நிறம்'), T(p.colour))}${row(L('Rasi adhibadhi of', 'ராசி அதிபதி'), p.rules.length ? p.rules.map(i => T(RASI[i])).join(', ') : V)}
       ${row(L('Nakshatras', 'நட்சத்திரங்கள்'), nakOf(k).map(T).join(', '))}${row(L('Dasha length', 'தசை காலம்'), `${Engine.YEARS[k]} ${L('years', 'வருடங்கள்')}`)}${row(L('Time in one rasi', 'ஒரு ராசியில் தங்கும் காலம்'), T(p.stay))}
       ${row(L('Uchcham (strongest)', 'உச்சம்'), p.exalt ? `${T(RASI[p.exalt[0]])} ${p.exalt[1]}°` : V)}${row(L('Neecham (weakest)', 'நீசம்'), p.fall != null ? `${T(RASI[p.fall])} ${p.exalt[1]}°` : V)}${row(L('Looks at these places from itself', 'பார்வை'), p.looks || V)}
@@ -348,7 +348,7 @@
     }
     for (const o of Engine.KEYS) {
       const [x, y] = at[o], r = SEES[k][o];
-      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#070A38" stroke="${o === k ? '#8DBBFF' : r ? COL[r] : '#2A3494'}" stroke-width="${o === k ? 5 : 2}"/>${Art.orb(o, x, y, 27, true)}<text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#8DBBFF' : '#FFFFFF'}" stroke="#070A38" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
+      s += `<g class="node" data-k="${o}" tabindex="0" role="button" aria-label="${name(o)}${r ? ': ' + T(REL[r]) : ''}" aria-pressed="${o === k}"><circle class="halo" cx="${x}" cy="${y}" r="38" fill="#070A38" stroke="${o === k ? '#8DBBFF' : r ? COL[r] : '#2A3494'}" stroke-width="${o === k ? 5 : 2}"/><image href="img/${o}.webp" x="${x - 36}" y="${y - 36}" width="72" height="72"/><text x="${x}" y="${y + 57}" text-anchor="middle" font-size="20" font-weight="700" fill="${o === k ? '#8DBBFF' : '#FFFFFF'}" stroke="#070A38" stroke-width="6" paint-order="stroke">${name(o)}</text></g>`;
     }
     $('#web').innerHTML = s + '</svg>';
     $$('.node').forEach(n => { const go = () => { const o = n.dataset.k; st.pair = [o, st.from === o ? st.pair[1] : st.from]; st.from = o; drawWeb(true); }; n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });

@@ -20,6 +20,7 @@ To publish: repository **Settings > Pages > Deploy from a branch > main, / (root
 - `js/engine.js`: all calculations
 - `js/data.js`: every word and traditional fact, in English and Tamil. Edit this to follow your family's tradition.
 - `js/art.js`: planets, rasi figures and dasha rings
+- `img/`: the nine planet pictures
 - `js/figures.js`: the 12 rasi figures
 - `js/app.js`: the pages
 - `sw.js`: offline copy. Raise the number in `CACHE` when files change.

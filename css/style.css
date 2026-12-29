@@ -63,7 +63,8 @@ button.bare{text-align:left}#now{text-align:center}
 table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid #2A3494;vertical-align:top}
 thead th{border-top:0;color:var(--pale);font-size:16px}
-td .orb,th .orb{vertical-align:-4px;margin-right:7px}
+img.orb{flex:none;object-fit:contain}
+td .orb,th .orb{vertical-align:-8px;margin-right:6px}
 td small,.dl small{display:block;color:var(--soft);font-size:14px;line-height:19px}
 tr.diff td{background:rgba(141,187,255,.13)}
 .tag{display:inline-block;color:var(--gold);font-weight:700;font-size:14px}
@@ -88,7 +89,7 @@ details{border-top:1px solid #2A3494}
 summary{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style-position:inside}
 summary::-webkit-details-marker{display:none}
 summary::before{content:none}
-summary .orb{vertical-align:-4px;margin-right:7px}
+summary .orb{vertical-align:-8px;margin-right:7px}
 summary:hover{color:var(--gold)}
 details.cur>summary{color:var(--gold);font-weight:700}
 details table{margin:0 0 14px 30px;width:calc(100% - 30px);font-size:15px}
@@ -96,7 +97,7 @@ details td{padding:4px 10px 4px 0}
 tr.cur td{color:var(--gold);font-weight:700}
 .altar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:420px}
 .altar button{border:1.5px solid color-mix(in srgb,var(--g) 60%,transparent);border-radius:18px;background:var(--card);padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;font-weight:700;line-height:24px}
-.altar button:hover{border-color:var(--g)}
+.altar img{width:min(104px,100%);height:auto}.altar button:hover{border-color:var(--g)}
 .altar button[aria-pressed=true]{border:2.5px solid var(--g);background:color-mix(in srgb,var(--g) 18%,#070A38)}
 .hero{display:flex;align-items:center;gap:18px;margin-bottom:8px}
 .dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 24px;margin:18px 0}
@@ -128,7 +129,7 @@ dialog{width:min(480px,calc(100vw - 24px));max-height:86vh;border:1px solid #465
 dialog .here2,dialog .look{max-height:none;margin:0}
 .here2 li{border-top:1px solid #2A3494;padding:10px 0 6px}
 .here2 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}.here2 .top>b{font-size:20px}.here2 .badge{margin-left:auto}
-.look li{padding:3px 0}.look .orb{vertical-align:-4px;margin-right:7px}
+.look li{padding:3px 0}.look .orb{vertical-align:-8px;margin-right:7px}
 dialog::backdrop{background:rgba(2,3,24,.78)}
 dialog ul{list-style:none;margin:10px 0;padding:0;max-height:44vh;overflow:auto}
 dialog li button{width:100%;min-height:44px;text-align:left;border:0;border-top:1px solid #2A3494;background:none;padding:6px 4px}
@@ -157,6 +158,7 @@ dialog li button:hover{color:var(--gold)}
   form.birth{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}form.birth .wide{grid-column:1/-1}
   .bar button{font-size:12px}
   #rasiDialog{padding:0 14px 18px}#rasiDialog table{font-size:15px}#rasiDialog td .orb{display:none}.bar2 h2{font-size:24px}
+  .hero>img{width:150px;height:150px;margin:-6px -8px}
   .opts{grid-template-columns:1fr}.quiz{padding:18px}
   table{font-size:15px}.scroll td,.scroll th{padding-right:6px}.scroll table{font-size:14.5px}
 }

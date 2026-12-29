@@ -1,6 +1,6 @@
 // Works offline after the first visit. Raise the number when files change.
-const CACHE = 'navagraha-4';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/engine.js', 'js/data.js', 'js/art.js', 'js/app.js', 'vendor/astronomy.browser.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'js/figures.js', 'fonts/anek-tamil-tamil-wght-normal.woff2', 'fonts/anek-tamil-latin-wght-normal.woff2'];
+const CACHE = 'navagraha-5';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/engine.js', 'js/data.js', 'js/art.js', 'js/app.js', 'vendor/astronomy.browser.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'js/figures.js', 'img/Su.webp', 'img/Mo.webp', 'img/Ma.webp', 'img/Me.webp', 'img/Ju.webp', 'img/Ve.webp', 'img/Sa.webp', 'img/Ra.webp', 'img/Ke.webp', 'fonts/anek-tamil-tamil-wght-normal.woff2', 'fonts/anek-tamil-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('navagraha-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

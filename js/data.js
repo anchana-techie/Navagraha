@@ -30,7 +30,7 @@ const P = {
   Ra: { n: ['Rahu', 'ராகு'], e: "Moon's north node", c: ['#B9A2FF', '#7A5AE0', '#43289E'], ink: '#ffffff', day: null, colour: ['Smoky', 'புகை நிறம்'], rules: [], exalt: null, fall: null,
     gem: ['Hessonite (gomedhagam)', 'கோமேதகம்'], grain: ['Black gram (ulundhu)', 'உளுந்து'], dir: ['South-west', 'தென்மேற்கு'], stay: ['About 1½ years', 'சுமார் 1½ வருடங்கள்'], looks: null, temple: ['Thirunageswaram', 'திருநாகேஸ்வரம்'],
     role: ['The serpent’s head', 'பாம்பின் தலை'], about: ['Desire, foreign lands and sudden change. A shadow planet: the point where Chandran’s path crosses Suriyan’s. It always moves backwards.', 'ஆசை, வெளிநாடு, திடீர் மாற்றம். நிழல் கிரகம்: சந்திரன் பாதை சூரியன் பாதையை வெட்டும் புள்ளி. எப்போதும் பின்னோக்கி நகரும்.'] },
-  Ke: { n: ['Ketu', 'கேது'], e: "Moon's south node", c: ['#FFB58A', '#C2501C', '#8F2E0C'], ink: '#ffffff', day: null, colour: ['Many colours', 'பல வண்ணம்'], rules: [], exalt: null, fall: null,
+  Ke: { n: ['Ketu', 'கேது'], e: "Moon's south node", c: ['#9BFFF4', '#14B8AC', '#08665F'], ink: '#00201D', day: null, colour: ['Many colours', 'பல வண்ணம்'], rules: [], exalt: null, fall: null,
     gem: ["Cat's eye (vaiduriyam)", 'வைடூரியம்'], grain: ['Horse gram (kollu)', 'கொள்ளு'], dir: null, stay: ['About 1½ years', 'சுமார் 1½ வருடங்கள்'], looks: null, temple: ['Keezhaperumpallam', 'கீழப்பெரும்பள்ளம்'],
     role: ['The serpent’s tail', 'பாம்பின் வால்'], about: ['Letting go, spirituality and moksha. Always exactly opposite Rahu, seven rasis away.', 'பற்றின்மை, ஆன்மிகம், மோட்சம். எப்போதும் ராகுவுக்கு நேர் எதிரில், ஏழாம் ராசியில்.'] }
 };
