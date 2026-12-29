@@ -1,9 +1,12 @@
-@font-face{font-family:Anek;font-weight:100 800;font-display:swap;src:url(../fonts/anek-tamil-latin-wght-normal.woff2) format("woff2")}
-@font-face{font-family:Anek;font-weight:100 800;font-display:swap;src:url(../fonts/anek-tamil-tamil-wght-normal.woff2) format("woff2");unicode-range:U+0964-0965,U+0B82-0BFA,U+200C-200D,U+20B9,U+25CC}
+/* Body: Outfit and Catamaran. Headings and names: Dancing Script and Kavivanar (Tamil). */
+@font-face{font-family:Body;font-weight:100 900;font-display:swap;src:url(../fonts/outfit-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Body;font-weight:100 900;font-display:swap;src:url(../fonts/catamaran-tamil-wght-normal.woff2) format("woff2");unicode-range:U+0964-0965,U+0B82-0BFA,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:Script;font-weight:400 700;font-display:swap;src:url(../fonts/dancing-script-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Script;font-weight:400 700;font-display:swap;src:url(../fonts/kavivanar-tamil-400-normal.woff2) format("woff2");unicode-range:U+0964-0965,U+0B82-0BFA,U+200C-200D,U+20B9,U+25CC}
 :root{--bg:#05072B;--deep:#080B3A;--text:#FFFFFF;--soft:#B9C1F2;--gold:#8DBBFF;--pale:#FFFFFF;--line:#2E3AA8;--panel:#0A0E44;--good:#6FF0AE;--bad:#FF8E9C;--card:rgba(7,10,56,.8)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;position:relative;color:var(--text);font:400 17px/1.55 Anek,system-ui,sans-serif;min-height:100vh}
+body{margin:0;position:relative;color:var(--text);font:400 17px/1.55 Body,system-ui,sans-serif;min-height:100vh}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle 1.2px at 12% 18%,#fff,transparent 1.6px),radial-gradient(circle 1px at 31% 64%,#cfe0ff,transparent 1.5px),radial-gradient(circle 1.4px at 46% 9%,#fff,transparent 1.8px),radial-gradient(circle 1px at 63% 38%,#fff,transparent 1.5px),radial-gradient(circle 1.3px at 78% 72%,#d8cfff,transparent 1.7px),radial-gradient(circle 1px at 91% 24%,#fff,transparent 1.5px),radial-gradient(circle 1.2px at 22% 88%,#fff,transparent 1.6px),radial-gradient(circle 1px at 55% 82%,#cfe0ff,transparent 1.5px),radial-gradient(circle at 8% 6%,rgba(122,27,255,.72),transparent 38%),radial-gradient(circle at 96% 44%,rgba(11,87,255,.62),transparent 42%),radial-gradient(circle at 10% 98%,rgba(122,27,255,.5),transparent 40%),var(--bg)}
 html{background:var(--bg)}
 #defs svg{position:absolute;width:0;height:0}
@@ -141,6 +144,12 @@ dialog li button:hover{color:var(--gold)}
 .ringbox{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:18px;align-items:center;margin-bottom:12px}.rings{width:100%}
 .ringbox ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.ringbox li{display:flex;align-items:center;gap:11px;border:1px solid var(--g);border-radius:16px;padding:7px 14px}.ringbox li span{flex:1;min-width:0}.ringbox li b{font-size:17px;display:block;line-height:22px}.ringbox small{color:var(--soft);font-size:14px}.ringbox strong{font-size:20px}
 .updown{margin:8px 0 14px}
+h1,h2,.brand,.rasicard b,.altar button{font-family:Script,Body,cursive;font-weight:700;letter-spacing:0;font-synthesis:none}
+h1{font-size:clamp(40px,4.8vw,54px)}h2{font-size:31px}.say h1{font-size:clamp(46px,4.7vw,70px);line-height:1.15;letter-spacing:0}
+.rasicard b{font-size:21px}.altar button{font-size:20px;line-height:28px}.bar2 h2{font-size:34px}.quiz h2{font:600 22px/1.35 Body,sans-serif}
+h1,.brand{width:fit-content;background:linear-gradient(100deg,#fff 20%,#A9D4FF 60%,#C7A2FF);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.04em .12em .1em 0}
+nav a,.plain,.tab{font-weight:500}
+[lang=ta] h1{font-size:clamp(32px,4vw,46px)}[lang=ta] h2{font-size:26px}[lang=ta] .say h1{font-size:clamp(34px,4.3vw,58px);line-height:1.35}[lang=ta] .altar button,[lang=ta] .rasicard b{font-size:18px}[lang=ta] .quiz h2{font-size:20px}
 @media(max-width:1180px){header{padding:14px 24px;gap:18px}nav{gap:16px}nav a,.plain{font-size:16px}.brand{font-size:32px}.stage{padding-left:24px;padding-right:24px;gap:18px 30px}}
 @media(max-width:999px){.two{grid-template-columns:1fr}.two>*{min-width:0}form.birth{grid-template-columns:1fr 1fr}.rasigrid{grid-template-columns:repeat(4,minmax(0,1fr))}.stage{display:block;max-width:620px}.stage>*{margin-bottom:14px}.moonfig svg{width:min(290px,48vw)}.slide{position:sticky;z-index:4;bottom:0;padding:8px 14px;border:1px solid var(--line);border-radius:24px;background:var(--deep)}}
 @media(max-width:699px){
@@ -150,14 +159,14 @@ dialog li button:hover{color:var(--gold)}
   nav{position:fixed;z-index:9;left:0;right:0;bottom:0;background:var(--deep);gap:0;padding-bottom:env(safe-area-inset-bottom)}
   nav a{flex:1;justify-content:center;text-align:center;font-size:14px;line-height:18px;min-height:62px;padding:0 6px;box-shadow:inset 0 3px 0 transparent}
   nav{border-top:1px solid var(--line)}nav a{font-size:15.5px!important}nav a[aria-current]{box-shadow:inset 0 3px 0 var(--gold);background:linear-gradient(rgba(40,64,200,.5),transparent)}
-  .stage{padding:62px 16px 0}.say{font-size:16.5px;line-height:24px}.say h1{font-size:40px}.say b{font-size:19px;line-height:27px}.top1{gap:0}.moonfig{margin:-8px -14px -8px -22px}.moonfig svg{width:200px}.rasigrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rasicard{border-radius:18px;padding:2px 2px 10px}.rasicard b{font-size:16px}.ringbox{grid-template-columns:1fr}.rings{max-width:270px;margin:auto}.now{padding:16px 14px}.after{padding-top:8px!important}
+  .stage{padding:62px 16px 0}.say{font-size:16.5px;line-height:24px}.say h1{font-size:min(42px,10.2vw)}[lang=ta] .say h1{font-size:30px}.say b{font-size:19px;line-height:27px}.top1{gap:0}.moonfig{margin:-8px -14px -8px -22px}.moonfig svg{width:200px}.rasigrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rasicard{border-radius:18px;padding:2px 2px 10px}.rasicard b{font-size:19px}[lang=ta] .rasicard b{font-size:16.5px}.ringbox{grid-template-columns:1fr}.rings{max-width:270px;margin:auto}.now{padding:16px 14px}.after{padding-top:8px!important}
   .when .row{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}.when .bare{font-size:16px;padding:4px 6px}.when #place{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .slide{bottom:calc(68px + env(safe-area-inset-bottom));padding:4px 12px;gap:10px}.slide .tabs{gap:8px}.slide .tab{font-size:15px}
   .south{margin:8px 7px 12px}.south .box small{font-size:12px;left:7px}.gr{font-size:12.5px;gap:2px}.gr i{font-size:11px}.centre{font-size:14px;line-height:20px}.centre b{font-size:18px;line-height:24px}
   .wrap{padding:22px 16px 110px}.page{padding-top:76px}
   form.birth{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}form.birth .wide{grid-column:1/-1}
   .bar button{font-size:12px}
-  #rasiDialog{padding:0 14px 18px}#rasiDialog table{font-size:15px}#rasiDialog td .orb{display:none}.bar2 h2{font-size:24px}
+  #rasiDialog{padding:0 14px 18px}#rasiDialog table{font-size:15px}#rasiDialog td .orb{display:none}.bar2 h2{font-size:30px}[lang=ta] .bar2 h2{font-size:24px}
   .hero>img{width:150px;height:150px;margin:-6px -8px}
   .opts{grid-template-columns:1fr}.quiz{padding:18px}
   table{font-size:15px}.scroll td,.scroll th{padding-right:6px}.scroll table{font-size:14.5px}

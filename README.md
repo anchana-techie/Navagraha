@@ -36,6 +36,6 @@ Tests: `node tests/vakya.js`, and `node tests/dump.js | python3 tests/compare.py
 ## Privacy
 Birth details stay in the browser. The only outside request is the place search, which sends the typed place name to [Open-Meteo](https://open-meteo.com/).
 
-Font: Anek Tamil (SIL Open Font License, see `fonts/LICENSE.txt`).
+Fonts: Dancing Script and Kavivanar for headings and names, Outfit and Catamaran for everything else (SIL Open Font License, see `fonts/LICENSE.txt`).
 
 Rasi figures: Rishabam, Kanni, Magaram and Kumbam were drawn for this app. The other eight are adapted from icons on [game-icons.net](https://game-icons.net) by Lorc, Delapouite and others, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
