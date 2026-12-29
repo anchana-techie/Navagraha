@@ -25,5 +25,28 @@ const Art = (() => {
     });
     return s + `<text x="150" y="147" text-anchor="middle" font-size="25" font-weight="700" fill="#fff">${centre[0]}</text><text x="150" y="171" text-anchor="middle" font-size="18" font-weight="600" fill="#B9C1F2">${centre[1]}</text></svg>`;
   }
-  return { GLOW, src, defs, orb, icon, big, figure, rings };
+  /* Gems, drawn for this app: cut stones are built from facets, lit from the top left. */
+  const mixc = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  function cut(pts, [light, main, dark], table = .56) {
+    const n = pts.length, c = pts.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), inn = pts.map(p => [c[0] + (p[0] - c[0]) * table, c[1] + (p[1] - c[1]) * table]), at = l => l.map(p => p.map(f1).join(' ')).join('L');
+    const tone = (x, y, j) => { const v = ((x - c[0]) * -.6 + (y - c[1]) * -.8) / 26 + (j % 2 ? .16 : -.1); return v > 0 ? mixc(main, light, Math.min(.85, v)) : mixc(main, dark, Math.min(.9, -v)); };
+    let s = '';
+    pts.forEach((p, i) => { const q = pts[(i + 1) % n], a = inn[i], b = inn[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; s += `<path d="M${at([p, m, a])}z" fill="${tone(...p, 0)}"/><path d="M${at([m, q, b, a])}z" fill="${tone(...m, 1)}"/>`; });
+    return s + `<path d="M${at(inn)}z" fill="${mixc(main, light, .3)}"/><path d="M${at([inn[0], inn[Math.floor(n / 2)], ...inn.slice(Math.floor(n / 2) + 1)])}z" fill="#fff" opacity=".2"/><path d="M${at(pts)}z" fill="none" stroke="${light}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+  const ring = (n, rx, ry, turn = 0) => Array.from({ length: n }, (_, i) => { const a = (i + turn) / n * 2 * Math.PI - Math.PI / 2; return [32 + rx * Math.cos(a), 32 + ry * Math.sin(a)]; });
+  const shine = (x, y) => `<path d="M${x} ${y - 7}l1.7 5.300 5.300 1.700-5.300 1.700-1.700 5.300-1.700-5.300-5.300-1.700 5.300-1.700z" fill="#fff"/>`;
+  const GEM = {
+    Su: () => cut(ring(8, 25, 25, .5), ['#FF9AA8', '#E3123F', '#6E0020']) + shine(20, 17),
+    Mo: () => `<radialGradient id="gmMo" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".55" stop-color="#EDE9F7"/><stop offset=".85" stop-color="#B9B4DA"/><stop offset="1" stop-color="#E9D9EA"/></radialGradient><circle cx="32" cy="32" r="24" fill="url(#gmMo)"/><ellipse cx="24" cy="21" rx="7" ry="4.500" fill="#fff" transform="rotate(-35 24 21)"/>`,
+    Ma: () => `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#A81616" stroke-width="10"><path d="M32 59V34M32 42L17 28V15M32 36L46 25V11M17 28L8 24M46 25L56 27M32 34L30 9"/></g><g stroke="#F2452E" stroke-width="7"><path d="M32 59V34M32 42L17 28V15M32 36L46 25V11M17 28L8 24M46 25L56 27M32 34L30 9"/></g><g stroke="#FFA38C" stroke-width="1.800"><path d="M30 56V44M15.500 26V16M44.500 23V12M29 28L28.500 11"/></g></g>`,
+    Me: () => cut([[20, 6], [44, 6], [54, 16], [54, 48], [44, 58], [20, 58], [10, 48], [10, 16]], ['#A5FFD0', '#0FAE62', '#00472A'], .62) + shine(20, 17),
+    Ju: () => cut(ring(12, 21, 27), ['#FFF6B0', '#FFC61A', '#B86A00']) + shine(23, 16),
+    Ve: () => { const d = (p, f) => `<path d="M${p}z" fill="${f}"/>`; return d('16 12L26 12L20 25L5 25', '#D9F2FF') + d('26 12L38 12L44 25L20 25', '#FFFFFF') + d('38 12L48 12L59 25L44 25', '#A9D6F5') + d('5 25L20 25L32 56', '#BFE6FF') + d('20 25L44 25L32 56', '#EAF8FF') + d('44 25L59 25L32 56', '#84B9E6') + d('26 12L32 25L20 25', '#C6E9FF') + d('32 25L38 12L44 25', '#D2EDFF') + d('32 25L44 25L32 56', '#C9E8FC') + '<path d="M16 12H48L59 25L32 56L5 25z" fill="none" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/>' + shine(50, 11); },
+    Sa: () => cut(ring(10, 27, 22), ['#8FB4FF', '#1C3FE0', '#07104F']) + shine(20, 20),
+    Ra: () => cut([[14, 9], [50, 9], [56, 15], [56, 49], [50, 55], [14, 55], [8, 49], [8, 15]], ['#FFCF94', '#B4561A', '#4A1B06'], .5) + shine(19, 18),
+    Ke: () => `<radialGradient id="gmKe" cx=".4" cy=".32" r=".8"><stop stop-color="#F3EFA0"/><stop offset=".5" stop-color="#A8A63C"/><stop offset="1" stop-color="#4B4A12"/></radialGradient><ellipse cx="32" cy="32" rx="21" ry="26" fill="url(#gmKe)" stroke="#E9E7A0" stroke-width="1.500"/><path d="M32 7q4.500 25 0 50q-4.500-25 0-50z" fill="#fff"/><path d="M32 7q10 25 0 50q-10-25 0-50z" fill="#fff" opacity=".3"/>`
+  };
+  const gem = (k, size) => `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${GEM[k]()}</svg>`;
+  return { gem, GLOW, src, defs, orb, icon, big, figure, rings };
 })();
