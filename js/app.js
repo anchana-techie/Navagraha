@@ -513,82 +513,141 @@
     box.innerHTML = line(a, b) + line(b, a) + (r1 && r2 && r1 !== r2 ? `<p class="tag">${L('A one-sided feeling.', 'ஒருதலை உறவு.')}</p>` : '') + (tale ? `<p style="margin-top:10px">${T(tale)}</p>` : '');
   }
 
-  /* ---------- Uchcham and neecham ---------- */
+  /* ---------- Learn: one page for each topic ---------- */
+  const subTabs = on => `<div class="tabs sub">${[['study', ['Study', 'அறிவோம்']], ['friends', ['Friends and enemies', 'நட்பும் பகையும்']], ['learn', ['Learn', 'கற்போம்']]].map(([h, w]) => `<a class="tab" href="#${h}"${h === on ? ' aria-current="page"' : ''}>${T(w)}</a>`).join('')}</div>`;
   const SEVEN = Engine.KEYS.filter(k => P[k].exalt), up = k => P[k].exalt[0], down = k => P[k].fall;
-  // Neecham is always opposite uchcham, and these planets swap places, so four lines cover all seven
-  const SWAP = [['Su', 'Sa'], ['Ju', 'Ma'], ['Me', 'Ve'], ['Mo']];
-  let uc = { mode: 'see', k: 'Su', step: 0, miss: 0, slip: false, wait: [] }, ucDone = store.get('uchcham', {});
-  const subTabs = on => `<div class="tabs sub">${[['study', ['Study', 'அறிவோம்']], ['friends', ['Friends and enemies', 'நட்பும் பகையும்']], ['uchcham', ['Uchcham', 'உச்சம்']]].map(([h, w]) => `<a class="tab" href="#${h}"${h === on ? ' aria-current="page"' : ''}>${T(w)}</a>`).join('')}</div>`;
-  function uchchamPage() {
-    $('#main').innerHTML = `<div class="wrap page">${subTabs('uchcham')}<h1>${L('Uchcham, neecham', 'உச்சம், நீசம்')}</h1>
+  const shortcut = rows => `<ul class="swap">${rows.map(([a, b, h, s]) => `<li><button data-sw="${a}">${Art.icon(a, 28)}<span><b>${h}</b><small>${s}</small></span>${b ? Art.icon(b, 28) : ''}</button></li>`).join('')}</ul>`;
+  /* A topic: want(k) lists the rasis to tap; ordered means they are asked one after the other.
+     tags(i) is what the full chart shows in a rasi, as [class, planet]. whose(i, step) names the owner after a wrong tap. */
+  const TOPIC = {
+    lords: {
+      name: ['Rasi lords', 'ராசி அதிபதிகள்'], about: ['Which planet rules which rasi', 'எந்த ராசிக்கு எந்தக் கிரகம் அதிபதி'], keys: SEVEN, want: k => P[k].rules,
+      ask: (k, left) => left > 1 ? L(`Tap his ${left} rasis`, `இவரது ${left} ராசிகளைத் தொடுங்கள்`) : P[k].rules.length > 1 ? L('One more rasi', 'இன்னும் ஒரு ராசி') : L('Tap the rasi', 'ராசியைத் தொடுங்கள்'),
+      tags: i => [['', lordOf(i)]], whose: i => lordOf(i), lit: () => 'isL', tag: k => `<i class="me">${Art.icon(k, 14)}</i>`,
+      fact: k => P[k].rules.map(r => `<b>${T(RASI[r])}</b>`).join(''),
+      side: () => `<h2>${L('Top mirrors bottom', 'மேலும் கீழும் ஒன்றே')}</h2><p>${L('Start on the right with Kadagam and Simmam. Going left, the planet in the top row is the same as the one right below it in the bottom row. Sani closes both boxes on the left.', 'வலப்பக்கம் கடகம், சிம்மத்தில் தொடங்குங்கள். இடப்பக்கம் செல்லச் செல்ல, மேல் வரிசையில் உள்ள கிரகமே நேர் கீழ் வரிசையிலும் இருக்கும். இடப்பக்கத்தின் இரு கட்டமும் சனிக்கு.')}</p>
+        ${shortcut([['Mo', 'Su', `${name('Mo')}, ${name('Su')}`, `${T(RASI[3])}, ${T(RASI[4])}`], ...['Me', 'Ve', 'Ma', 'Ju', 'Sa'].map(k => [k, '', name(k), P[k].rules.map(r => T(RASI[r])).join(', ')])])}
+        <p class="note">${L('Rahu and Ketu don’t rule a rasi of their own in most traditions.', 'பெரும்பாலான மரபுகளில் ராகு, கேதுவுக்குச் சொந்த ராசி இல்லை.')}</p>`
+    },
+    uchcham: {
+      name: ['Uchcham, neecham', 'உச்சம், நீசம்'], about: ['Where each planet is strongest and weakest', 'ஒவ்வொரு கிரகமும் எங்கே வலிமை, எங்கே வலிமைக் குறைவு'], keys: SEVEN, want: k => [up(k), down(k)], ordered: true, line: true,
+      ask: (k, left) => left > 1 ? L('Tap the uchcham rasi', 'உச்ச ராசியைத் தொடுங்கள்') : L('Now tap the neecham rasi', 'இப்போது நீச ராசியைத் தொடுங்கள்'),
+      tags: i => SEVEN.filter(x => up(x) === i).map(x => ['U', x]).concat(SEVEN.filter(x => down(x) === i).map(x => ['D', x])),
+      whose: (i, step) => SEVEN.find(x => (step ? down : up)(x) === i), lit: (k, i) => i === up(k) ? 'isU' : 'isD',
+      tag: (k, i) => i === up(k) ? `<i class="pU me">${mark('U')}${L('Uchcham', 'உச்சம்')}</i>` : `<i class="pD me">${mark('D')}${L('Neecham', 'நீசம்')}</i>`,
+      fact: k => `<b class="pU">▲ ${T(RASI[up(k)])} ${P[k].exalt[1]}°</b><b class="pD">▼ ${T(RASI[down(k)])} ${P[k].exalt[1]}°</b>`,
+      // Neecham is always opposite uchcham, and these planets swap places, so four lines cover all seven
+      side: () => `<h2>${L('Only 4 things to remember', 'நினைவில் வைக்க 4 மட்டும்')}</h2><p>${L('Neecham is always the rasi exactly opposite uchcham. And these pairs simply swap places:', 'உச்சத்துக்கு நேர் எதிர் ராசியே எப்போதும் நீசம். இந்த ஜோடிகள் இடம் மாறிக்கொள்ளும்:')}</p>
+        ${shortcut([['Su', 'Sa'], ['Ju', 'Ma'], ['Me', 'Ve'], ['Mo', '']].map(([a, b]) => [a, b, `${name(a)}${b ? ` ⇄ ${name(b)}` : ''}`, `${T(RASI[up(a)])} ⇄ ${T(RASI[down(a)])}${b ? '' : L(', on his own', ', தனியாக')}`]))}
+        <p class="note">${L('Rahu and Ketu are left out because traditions differ on their uchcham and neecham.', 'ராகு, கேதுவின் உச்ச நீசம் மரபுக்கு மரபு மாறுவதால் சேர்க்கப்படவில்லை.')}</p>`
+    }
+  };
+  function learnPage() {
+    $('#main').innerHTML = `<div class="wrap page">${subTabs('learn')}<h1>${L('Learn', 'கற்போம்')}</h1><p class="soft">${L('One topic at a time. See the chart, then practise.', 'ஒரு நேரத்தில் ஒரு தலைப்பு. கட்டத்தைப் பாருங்கள், பிறகு பயிற்சி செய்யுங்கள்.')}</p><ul class="topics">${Object.entries(TOPIC).map(([id, t]) => { const d = store.get(id, {}), n = t.keys.filter(k => d[k]).length; return `<li><a href="#${id}"><span><b>${T(t.name)}</b><small>${T(t.about)}</small></span><em>${n} / ${t.keys.length}</em></a></li>`; }).join('')}</ul></div>`;
+  }
+  let dr = {};   // the topic on screen
+  const drillPage = id => () => {
+    const t = TOPIC[id];
+    if (dr.id !== id) dr = { id, t, mode: 'see', k: t.keys[0], found: [], miss: 0, slip: false, bad: null, told: null, wait: [] };
+    dr.done = store.get(id, {});
+    $('#main').innerHTML = `<div class="wrap page"><a class="back" href="#learn">‹ ${L('All topics', 'எல்லாத் தலைப்பும்')}</a><h1>${T(t.name)}</h1>
       <div class="tabs ucmode" role="group">${[['see', ['See the chart', 'கட்டத்தைப் பார்']], ['try', ['Practise', 'பயிற்சி']]].map(([m, w]) => `<button class="tab" data-m2="${m}">${T(w)}</button>`).join('')}</div>
-      <div class="uc"><div><div class="ucpick"><label class="f">${L('Planet', 'கிரகம்')}<select class="bare" id="ucsel"></select></label></div>
-      <div class="ucb" id="ucb">${RASI.map((x, i) => `<button data-u="${i}" style="grid-area:${AREA[i]};--g:${Art.GLOW[lordOf(i)]}"><b>${T(x)}</b><span></span></button>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div><svg class="ucline" viewBox="0 0 100 100" aria-hidden="true"><line/></svg></div></div>
-      <div class="ucside"><h2>${L('Only 4 things to remember', 'நினைவில் வைக்க 4 மட்டும்')}</h2><p>${L('Neecham is always the rasi exactly opposite uchcham. And these pairs simply swap places:', 'உச்சத்துக்கு நேர் எதிர் ராசியே எப்போதும் நீசம். இந்த ஜோடிகள் இடம் மாறிக்கொள்ளும்:')}</p>
-      <ul class="swap">${SWAP.map(([a, b]) => `<li><button data-sw="${a}">${Art.icon(a, 28)}<span><b>${name(a)}${b ? ` ⇄ ${name(b)}` : ''}</b><small>${T(RASI[up(a)])} ⇄ ${T(RASI[down(a)])}${b ? '' : L(', on his own', ', தனியாக')}</small></span>${b ? Art.icon(b, 28) : ''}</button></li>`).join('')}</ul>
-      <p class="note">${L('Rahu and Ketu are left out because traditions differ on their uchcham and neecham.', 'ராகு, கேதுவின் உச்ச நீசம் மரபுக்கு மரபு மாறுவதால் சேர்க்கப்படவில்லை.')}</p></div></div></div>`;
-    $$('[data-m2]').forEach(b => b.onclick = () => { if (b.dataset.m2 === 'try') ucStart(ucNext()); else { uc.mode = 'see'; ucDraw(); } });
-    $('#ucsel').onchange = e => { if (uc.mode === 'try') ucStart(e.target.value); else { uc.k = e.target.value; ucDraw(); } $('#ucsel').focus(); };
-    $$('[data-sw]').forEach(b => b.onclick = () => { uc.mode = 'see'; uc.k = b.dataset.sw; ucDraw(); if (innerWidth < 1000) $('.ucmode').scrollIntoView({ block: 'start' }); });
-    $$('[data-u]').forEach(b => b.onclick = () => ucTap(+b.dataset.u));
-    ucDraw();
-  }
-  /** The next planet to practise: one that was missed (after a short gap), then the ones not yet known. */
-  function ucNext() {
-    const due = uc.wait.find(w => w.gap <= 0);
+      <div class="uc"><div><div class="ucpick"><select class="bare" id="ucsel" aria-label="${L('Planet', 'கிரகம்')}"></select></div>
+      <div class="ucb" id="ucb">${RASI.map((x, i) => `<button data-u="${i}" style="grid-area:${AREA[i]};--g:${Art.GLOW[lordOf(i)]}"><b>${T(x)}</b><span></span></button>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div>${t.line ? '<svg class="ucline" viewBox="0 0 100 100" aria-hidden="true"><line/></svg>' : ''}</div></div>
+      <div class="ucside">${t.side()}</div></div></div>`;
+    $$('[data-m2]').forEach(b => b.onclick = () => { if (b.dataset.m2 === 'try') drStart(drNext()); else { dr.mode = 'see'; drDraw(); } });
+    $('#ucsel').onchange = e => { if (dr.mode === 'try') drStart(e.target.value); else { dr.k = e.target.value; drDraw(); } };
+    $$('[data-sw]').forEach(b => b.onclick = () => { dr.mode = 'see'; dr.k = b.dataset.sw; drDraw(); if (innerWidth < 1000) $('.ucmode').scrollIntoView({ block: 'start' }); });
+    $$('[data-u]').forEach(b => b.onclick = () => drTap(+b.dataset.u));
+    drDraw();
+  };
+  /** The next planet: one that was missed (after a short gap), then the ones not yet known. */
+  function drNext() {
+    const { t, wait, done, k } = dr, due = wait.find(w => w.gap <= 0);
     if (due) return due.k;
-    return SEVEN.find(k => !ucDone[k] && k !== uc.k && !uc.wait.some(w => w.k === k)) || uc.wait.find(w => w.k !== uc.k)?.k || uc.wait[0]?.k || SEVEN.find(k => !ucDone[k]) || SEVEN[(SEVEN.indexOf(uc.k) + 1) % 7];
+    return t.keys.find(x => !done[x] && x !== k && !wait.some(w => w.k === x)) || wait.find(w => w.k !== k)?.k || wait[0]?.k || t.keys.find(x => !done[x]) || t.keys[(t.keys.indexOf(k) + 1) % t.keys.length];
   }
-  function ucStart(k) { Object.assign(uc, { mode: 'try', k, step: 0, miss: 0, slip: false, bad: null }); ucDraw(); }
-  function ucTap(i) {
-    if (uc.mode === 'see') {   // a tap on the full chart shows the planet of that rasi
-      const k = SEVEN.find(k => up(k) === i) || SEVEN.find(k => down(k) === i);
-      if (k) { uc.k = k; ucDraw(); } return;
+  function drStart(k) { Object.assign(dr, { mode: 'try', k, found: [], miss: 0, slip: false, bad: null, told: null }); drDraw(); }
+  function drTap(i) {
+    const { t, k } = dr, want = t.want(k);
+    if (dr.mode === 'see') { const x = t.tags(i)[0]; if (x) { dr.k = x[1]; drDraw(); } return; }   // on the full chart, show that rasi's planet
+    if (dr.found.length === want.length || dr.found.includes(i)) return;
+    const left = want.filter(x => !dr.found.includes(x)), ok = t.ordered ? i === left[0] : left.includes(i);
+    dr.bad = dr.told = null;
+    if (ok) { dr.found.push(i); dr.miss = 0; }
+    else { dr.slip = true; dr.bad = i; if (++dr.miss > 1) { dr.told = left[0]; dr.found.push(left[0]); dr.miss = 0; } }
+    if (dr.found.length === want.length) {
+      dr.wait = dr.wait.filter(w => w.k !== k).map(w => ({ ...w, gap: w.gap - 1 }));
+      if (dr.slip) { delete dr.done[k]; dr.wait.push({ k, gap: 2 }); } else dr.done[k] = 1;
+      store.set(dr.id, dr.done);
     }
-    if (uc.step > 1) return;
-    const want = uc.step ? down(uc.k) : up(uc.k);
-    uc.bad = null;
-    if (i === want) { uc.step++; uc.miss = 0; }
-    else { uc.slip = true; uc.bad = i; if (++uc.miss > 1) { uc.step++; uc.miss = 0; uc.told = want; } }
-    if (uc.step > 1) {
-      uc.wait = uc.wait.filter(w => w.k !== uc.k).map(w => ({ ...w, gap: w.gap - 1 }));
-      if (uc.slip) { delete ucDone[uc.k]; uc.wait.push({ k: uc.k, gap: 2 }); } else ucDone[uc.k] = 1;
-      store.set('uchcham', ucDone);
-    }
-    ucDraw();
+    drDraw();
   }
-  function ucDraw() {
-    const { k, mode, step } = uc, see = mode === 'see', u = up(k), d = down(k), n = SEVEN.filter(x => ucDone[x]).length;
+  function drDraw() {
+    const { t, k, mode, found, done } = dr, see = mode === 'see', want = t.want(k), all = t.keys.length, n = t.keys.filter(x => done[x]).length, over = found.length === want.length, finished = n === all && !dr.wait.length;
     $$('[data-m2]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m2 === mode));
-    $('#ucsel').innerHTML = SEVEN.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${name(x)}${ucDone[x] ? ' ✓' : ''}</option>`).join('');
+    $('#ucsel').innerHTML = t.keys.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${name(x)}${done[x] ? ' ✓' : ''}</option>`).join('');
+    $('#ucb').style.setProperty('--p', Art.GLOW[k]);
     $$('[data-u]').forEach((b, i) => {
-      const showU = i === u && (see || step > 0), showD = i === d && (see || step > 1);
-      b.className = (showU ? 'isU' : showD ? 'isD' : '') + (uc.bad === i && !see ? ' bad' : '');
-      const all = SEVEN.filter(x => up(x) === i).map(x => ['U', x]).concat(SEVEN.filter(x => down(x) === i).map(x => ['D', x]));
-      $('span', b).innerHTML = see ? all.map(([m, x]) => `<i class="p${m}${x === k ? ' me' : ''}">${mark(m)}${name(x)}</i>`).join('') : showU ? `<i class="pU me">${mark('U')}${L('Uchcham', 'உச்சம்')}</i>` : showD ? `<i class="pD me">${mark('D')}${L('Neecham', 'நீசம்')}</i>` : '';
+      const on = see ? want.includes(i) : found.includes(i);
+      b.className = (on ? t.lit(k, i) : '') + (dr.bad === i && !see ? ' bad' : '');
+      $('span', b).innerHTML = see ? t.tags(i).map(([m, x]) => `<i class="${m ? 'p' + m : ''}${x === k ? ' me' : ''}">${m ? mark(m) : ''}${name(x)}</i>`).join('') : on ? t.tag(k, i) : '';
     });
-    // a line between the two opposite boxes
-    const at = i => CELL[i].map(x => x * 25 + 12.5), line = $('.ucline line'), on = see || step > 1;
-    line.parentNode.classList.toggle('on', on);
-    if (on) { const [y1, x1] = at(u), [y2, x2] = at(d); Object.entries({ x1, y1, x2, y2 }).forEach(([a, v]) => line.setAttribute(a, v)); }
-    const fact = `<b class="pU">▲ ${T(RASI[u])} ${P[k].exalt[1]}°</b><b class="pD">▼ ${T(RASI[d])} ${P[k].exalt[1]}°</b>`;
+    if (t.line) {   // between the two opposite boxes
+      const at = i => CELL[i].map(x => x * 25 + 12.5), line = $('.ucline line'), on = see || over;
+      line.parentNode.classList.toggle('on', on);
+      if (on) { const [y1, x1] = at(want[0]), [y2, x2] = at(want[1]); Object.entries({ x1, y1, x2, y2 }).forEach(([a, v]) => line.setAttribute(a, v)); }
+    }
     let mid = `${Art.big(k, 74)}<strong>${name(k)}</strong>`;
-    if (see) mid += fact;
-    else if (step < 2) {
-      const own = uc.bad === null ? null : SEVEN.find(x => (step ? down : up)(x) === uc.bad);
-      const hint = uc.told !== undefined && step ? L(`It is ${T(RASI[uc.told])}.`, `சரியான விடை ${T(RASI[uc.told])}.`) : uc.bad === null ? '' : own ? L(`That is ${name(own)}’s.`, `அது ${name(own)}-க்கு.`) : L('Not there. Try again.', 'அங்கே இல்லை. மீண்டும்.');
-      mid += `${hint ? `<em class="hint">${hint}</em>` : ''}<span class="q">${step ? L('Now tap the neecham rasi', 'இப்போது நீச ராசியைத் தொடுங்கள்') : L('Tap the uchcham rasi', 'உச்ச ராசியைத் தொடுங்கள்')}</span>`;
-    } else mid += `${fact}<button class="go" id="ucgo">${n === 7 && !uc.wait.length ? L('Again', 'மீண்டும்') : L('Next', 'அடுத்து')}</button>`;
-    if (!see && (step < 2 || (n === 7 && !uc.wait.length))) mid += `<small>${n === 7 ? L('All 7 known', '7-ம் தெரியும்') : L(`${n} of 7 known`, `7-ல் ${n} தெரியும்`)}</small>`;
-    uc.told = undefined;
+    if (see || over) mid += t.fact(k);
+    if (!see && !over) {
+      const own = dr.bad === null ? null : t.whose(dr.bad, found.length), hint = dr.told !== null ? L(`It is ${T(RASI[dr.told])}.`, `சரியான விடை ${T(RASI[dr.told])}.`) : dr.bad === null ? '' : own && own !== k ? L(`That is ${name(own)}’s.`, `அது ${name(own)}-க்கு.`) : L('Not there. Try again.', 'அங்கே இல்லை. மீண்டும்.');
+      mid += `${hint ? `<em class="hint">${hint}</em>` : ''}<span class="q">${t.ask(k, want.length - found.length)}</span>`;
+    }
+    if (!see && over) mid += `<button class="go" id="ucgo">${finished ? L('Again', 'மீண்டும்') : L('Next', 'அடுத்து')}</button>`;
+    if (!see && (!over || finished)) mid += `<small>${n === all ? L(`All ${all} known`, `${all}-ம் தெரியும்`) : L(`${n} of ${all} known`, `${all}-ல் ${n} தெரியும்`)}</small>`;
     $('#ucmid').innerHTML = mid;
-    const go = $('#ucgo'); if (go) go.onclick = () => { if (n === 7 && !uc.wait.length) { ucDone = {}; store.set('uchcham', ucDone); } ucStart(ucNext()); };
+    const go = $('#ucgo'); if (go) go.onclick = () => { if (finished) { dr.done = {}; store.set(dr.id, {}); } drStart(drNext()); };
   }
 
+  /* ---------- Drop-downs in the app's own style ----------
+     The real <select> stays underneath and keeps the value, so the pages don't need to know about this. */
+  function dress(sel) {
+    const box = document.createElement('div'), btn = document.createElement('button'), list = document.createElement('div');
+    box.className = 'dd'; btn.type = 'button'; btn.className = 'bare ddb'; list.className = 'ddl'; list.hidden = true;
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); list.setAttribute('role', 'listbox');
+    sel.before(box); box.append(btn, list, sel); sel.classList.add('ddn'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true'); sel.focus = () => btn.focus();
+    const face = o => `${P[o.value] ? Art.icon(o.value, 22) : ''}<span>${esc(o.text)}</span>`;
+    const title = sel.getAttribute('aria-label') || sel.closest('label')?.firstChild?.textContent || '';
+    const show = () => { const o = sel.selectedOptions[0]; btn.innerHTML = o ? face(o) : ''; btn.setAttribute('aria-label', `${title}: ${o?.text || ''}`); };
+    const shut = back => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
+    const open = () => {
+      list.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" tabindex="-1" data-n="${i}" aria-selected="${o.selected}">${face(o)}</button>`).join('');
+      list.hidden = false; btn.setAttribute('aria-expanded', 'true'); 
+      // open towards the side with more room, and never past the edge of the screen
+      const r = btn.getBoundingClientRect(), below = innerHeight - (innerWidth < 700 ? 74 : 10) - r.bottom - 8, above = r.top - 16, up = below < Math.min(list.scrollHeight, 260) && above > below;
+      list.classList.toggle('up', up); list.style.maxHeight = Math.max(150, Math.min(440, up ? above : below)) + 'px';
+      const cur = $('[aria-selected=true]', list); if (cur) list.scrollTop = cur.offsetTop - 60;
+      ($('[aria-selected=true]', list) || list.firstChild)?.focus({ preventScroll: true });
+    };
+    btn.onclick = e => { e.preventDefault(); if (list.hidden) open(); else shut(); };
+    btn.onkeydown = e => { if (list.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); open(); } };
+    list.onclick = e => { e.preventDefault(); const b = e.target.closest('[data-n]'); if (!b) return; sel.selectedIndex = +b.dataset.n; shut(true); show(); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+    list.onkeydown = e => {
+      const it = [...list.children], i = it.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: it.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); it[Math.max(0, Math.min(it.length - 1, to))].focus(); } else if (e.key === 'Escape') { e.preventDefault(); shut(true); } else if (e.key === 'Tab') shut();
+    };
+    sel.addEventListener('change', show);
+    new MutationObserver(show).observe(sel, { childList: true });
+    box.shut = shut; show();
+  }
+  document.addEventListener('pointerdown', e => $$('.dd').forEach(d => { if (!d.contains(e.target)) d.shut(); }));
+  new MutationObserver(() => $$('#main select:not(.ddn)').forEach(dress)).observe($('#main'), { childList: true, subtree: true });
+
   /* ---------- Frame ---------- */
-  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['palan', ['Palan', 'பலன்'], palanPage], ['rasis', null, rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['match', ['Match', 'பொருத்தம்'], matchPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage], ['uchcham', null, uchchamPage]];
+  const TABS = [['sky', ['Now', 'இப்போது'], skyPage], ['palan', ['Palan', 'பலன்'], palanPage], ['rasis', null, rasisPage], ['dasha', ['Dasha', 'தசை'], dashaPage], ['match', ['Match', 'பொருத்தம்'], matchPage], ['study', ['Planets', 'கிரகங்கள்'], studyPage], ['friends', null, friendsPage], ['learn', null, learnPage], ...Object.keys(TOPIC).map(id => [id, null, drillPage(id)])];
   const ICON = { sky: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', palan: '<path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.600l-5.600 3.400L8 13.700 3 9.500 9.500 9z"/>', dasha: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/>', match: '<path d="M12 20C5.500 15.500 3 12 3 8.500 3 6 5 4 7.500 4 9.300 4 11 5 12 6.700 13 5 14.700 4 16.500 4 19 4 21 6 21 8.500c0 3.500-2.500 7-9 11.500z"/>', study: '<circle cx="12" cy="12" r="4.500"/><ellipse cx="12" cy="12" rx="10" ry="3.800" transform="rotate(-25 12 12)"/>' };
-  const PARENT = { rasis: 'palan', friends: 'study', uchcham: 'study' };
+  const PARENT = { rasis: 'palan', friends: 'study', learn: 'study', ...Object.fromEntries(Object.keys(TOPIC).map(id => [id, 'study'])) };
   const tab = () => TABS.find(t => '#' + t[0] === location.hash) || TABS[0];
   function show(move) {
     document.documentElement.lang = ta ? 'ta' : 'en';
