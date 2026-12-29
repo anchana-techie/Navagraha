@@ -9,7 +9,7 @@ See where the nine planets are at any moment, in both **Thirukanitha** and **Vak
 | Palan > The 12 rasis | The 12 rasi figures, each glowing in the colour of its lord. Tap one (here or on any chart) for its lord, nakshatras, planets and paarvai. |
 | Dasha | Birth date, time and place give rasi, nakshatra, lagnam and the 120-year dasha, bukthi and antaram, with rings for how much is over. |
 | Match | Choose a rasi for the girl and the boy: how well they match and why, how each should act, where they may fight, how today is for both, and heads-ups. Add nakshatras for the 10 porutham, or birth details for the running dasha. |
-| Planets > Learn | One page for each topic (rasi lords; uchcham and neecham): see the full chart and its shortcut, then choose a planet and tap its rasis. Missed planets come back. New topics are added to `TOPIC` in `js/app.js`. |
+| Planets > Learn | One page for each topic: rasi order, rasi lords, rasi nakshatras, nakshatra lords, uchcham and neecham, days, colours, grains, gems, persons and relations. See it all with its shortcut, then choose a planet (or rasi) and tap the answer. Missed planets come back. New topics are added to `TOPIC` in `js/app.js`. |
 | Planets | A card for each planet and a quiz, plus friends and enemies with the stories behind them. |
 
 Tamil and English. Works on laptop and phone, and works offline after the first visit.

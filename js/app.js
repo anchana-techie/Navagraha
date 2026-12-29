@@ -542,21 +542,69 @@
         <p class="note">${L('Rahu and Ketu are left out because traditions differ on their uchcham and neecham.', 'ராகு, கேதுவின் உச்ச நீசம் மரபுக்கு மரபு மாறுவதால் சேர்க்கப்படவில்லை.')}</p>`
     }
   };
+  /* The topics below use a board of tiles instead of the chart: opts() lists the tiles, want(k) the right ones by number. */
+  const NINE = Engine.KEYS, planetsWith = f => i => NINE.filter(k => f(k).includes(i)).map(k => ['', k]);
+  /** A topic where every planet has one answer. get(k) gives [English, Tamil], or null when the planet has none. */
+  function single(name, about, ask, get, side, order, face) {
+    const list = order || [...new Map(NINE.map(get).filter(Boolean).map(v => [v[0], v])).values()], keys = NINE.filter(get), want = k => [list.findIndex(v => v[0] === get(k)?.[0])];
+    return { name, about, tiles: true, mix: !order, keys, want, opts: () => list.map((v, i) => (face ? face(v, i) : '') + T(v)), text: i => T(list[i]), ask: () => T(ask), tags: planetsWith(want), side };
+  }
+  const RELATION = { Su: ['Father', 'தந்தை'], Mo: ['Mother', 'தாய்'], Ma: ['Brothers and sisters', 'உடன்பிறந்தோர்'], Me: ['Mother’s brother (maman)', 'தாய்மாமன்'], Ju: ['Children', 'குழந்தைகள்'], Ve: ['Wife or husband', 'வாழ்க்கைத் துணை'], Sa: ['Workers and helpers', 'பணியாளர்கள்'], Ra: ['Father’s parents', 'தந்தைவழித் தாத்தா, பாட்டி'], Ke: ['Mother’s parents', 'தாய்வழித் தாத்தா, பாட்டி'] };
+  const DAYNAMES = [['Sunday', 'ஞாயிறு'], ['Monday', 'திங்கள்'], ['Tuesday', 'செவ்வாய்'], ['Wednesday', 'புதன்'], ['Thursday', 'வியாழன்'], ['Friday', 'வெள்ளி'], ['Saturday', 'சனி']];
+  const SWATCH = { Red: '#F03340', White: '#FFFFFF', Green: '#18C46E', Yellow: '#FFD02E', 'Black or dark blue': '#1A1D6B', Smoky: '#8D8794', 'Many colours': 'conic-gradient(#F03340,#FFD02E,#18C46E,#3E7BFF,#B45CFF,#F03340)' };
+  const swatch = v => `<i class="sw" style="background:${SWATCH[v[0]]}"></i>`;
+  const lines = rows => `<ul class="swap">${rows.map(([a, h, x]) => `<li><button data-sw="${a}">${Art.icon(a, 28)}<span><b>${h}</b><small>${x}</small></span></button></li>`).join('')}</ul>`;
+  const NAKSOF = i => { const o = []; for (let q = i * 9; q < i * 9 + 9; q++) { const n = q >> 2, l = o[o.length - 1]; if (l && l.n === n) l.to = q % 4 + 1; else o.push({ n, from: q % 4 + 1, to: q % 4 + 1 }); } return o; };
+  const padams = x => x.from === x.to ? `${x.from}` : `${x.from}–${x.to}`;
+  const ALL12 = RASI.map((_, i) => i);
+  Object.assign(TOPIC, {
+    order: {
+      name: ['Rasi order', 'ராசி வரிசை'], about: ['The 12 rasis from first to last', '12 ராசிகளும் முதல் முதல் கடைசி வரை'], keys: ALL12, page: orderPage
+    },
+    rasinak: {
+      name: ['Rasi nakshatras', 'ராசி நட்சத்திரங்கள்'], about: ['Which nakshatras are inside each rasi', 'ஒவ்வொரு ராசிக்குள் உள்ள நட்சத்திரங்கள்'], tiles: true, num: true, small: true, keys: ALL12, pick: ['Rasi', 'ராசி'],
+      label: k => T(RASI[k]), pic: (k, z) => Art.figure(k, z), glow: k => Art.GLOW[lordOf(k)], want: k => NAKSOF(k).map(x => x.n), opts: () => NAK.map(T), text: i => T(NAK[i]),
+      ask: (k, left) => left === 3 ? L('Tap its 3 nakshatras', 'இதன் 3 நட்சத்திரங்களைத் தொடுங்கள்') : L(`${left} more`, `இன்னும் ${left}`), tags: i => ALL12.filter(k => NAKSOF(k).some(x => x.n === i)).map(k => ['', k]),
+      tag: (k, i) => `<i>${L('padam', 'பாதம்')} ${padams(NAKSOF(k).find(x => x.n === i))}</i>`,
+      side: () => `<h2>${L('One pattern, three times', 'ஒரே அமைப்பு, மூன்று முறை')}</h2><p>${L('Every nakshatra has 4 padams and every rasi holds 9. So 4 rasis use up exactly 9 nakshatras, and then the same split starts again.', 'ஒவ்வொரு நட்சத்திரத்துக்கும் 4 பாதம்; ஒவ்வொரு ராசிக்கும் 9 பாதம். எனவே 4 ராசிகளில் சரியாக 9 நட்சத்திரம் முடியும்; பிறகு அதே பிரிப்பு மீண்டும் தொடங்கும்.')}</p>
+        <div class="scroll"><table><thead><tr><th>${L('Rasis', 'ராசிகள்')}</th><th>${L('Padams', 'பாதங்கள்')}</th></tr></thead><tbody>${[0, 1, 2, 3].map(j => `<tr><td>${[0, 4, 8].map(o => T(RASI[o + j])).join(', ')}</td><td><b>${NAKSOF(j).map(x => x.to - x.from + 1).join(' + ')}</b></td></tr>`).join('')}</tbody></table></div>
+        <p class="note">${L('Mesham, Simmam and Dhanusu begin with a fresh nakshatra: Aswini, Magam and Moolam.', 'மேஷம், சிம்மம், தனுசு புதிய நட்சத்திரத்தில் தொடங்கும்: அஸ்வினி, மகம், மூலம்.')}</p>`
+    },
+    naklords: {
+      name: ['Nakshatra lords', 'நட்சத்திர அதிபதிகள்'], about: ['Which planet rules which nakshatra', 'எந்த நட்சத்திரத்துக்கு எந்தக் கிரகம் அதிபதி'], tiles: true, small: true, keys: Engine.ORDER, want: k => [0, 9, 18].map(x => x + Engine.ORDER.indexOf(k)), opts: () => NAK.map(T), text: i => T(NAK[i]),
+      ask: (k, left) => left === 3 ? L('Tap his 3 nakshatras', 'இவரது 3 நட்சத்திரங்களைத் தொடுங்கள்') : L(`${left} more`, `இன்னும் ${left}`), tags: i => [['', Engine.ORDER[i % 9]]], rows: true,
+      side: () => `<h2>${L('One line of 9, repeated', '9 பேர் வரிசை, மூன்று முறை')}</h2><p>${L('Aswini starts with Ketu. The same 9 planets follow in order, then start again at Magam and at Moolam. In the full chart, each row has one lord.', 'அஸ்வினி கேதுவில் தொடங்கும். அதே 9 கிரகங்கள் வரிசையாக வரும்; மகத்திலும் மூலத்திலும் மீண்டும் தொடங்கும். முழு கட்டத்தில் ஒவ்வொரு வரிசைக்கும் ஒரே அதிபதி.')}</p><p class="big">${Engine.ORDER.map(name).join(', ')}</p><p class="note">${L('This is also the order of the dashas.', 'தசைகள் வரும் வரிசையும் இதுவே.')}</p>`
+    },
+    days: single(['Days', 'கிழமைகள்'], ['The planet of each day', 'ஒவ்வொரு கிழமைக்கும் உரிய கிரகம்'], ['Tap the day', 'கிழமையைத் தொடுங்கள்'], k => P[k].day,
+      () => `<h2>${L('Tamil gives it away', 'தமிழே சொல்லிவிடும்')}</h2><p>${L('In Tamil most days simply are the planet: Sevvai, Budhan and Sani kizhamai. Gnayiru means the sun, Thingal the moon, Viyazhan is Guru and Velli is Sukran.', 'பெரும்பாலும் கிழமையே கிரகத்தின் பெயர்: செவ்வாய், புதன், சனி. ஞாயிறு என்றால் சூரியன், திங்கள் என்றால் நிலவு, வியாழன் என்றால் குரு, வெள்ளி என்றால் சுக்கிரன்.')}</p><p class="note">${L('Rahu and Ketu are shadows, so they have no day of their own.', 'ராகு, கேது நிழல் கிரகங்கள்; தனிக் கிழமை இல்லை.')}</p>`, DAYNAMES),
+    colours: single(['Colours', 'நிறங்கள்'], ['The favourable colour of each planet', 'ஒவ்வொரு கிரகத்துக்கும் உகந்த நிறம்'], ['Tap the colour', 'நிறத்தைத் தொடுங்கள்'], k => P[k].colour,
+      () => `<h2>${L('Two pairs share', 'இரண்டு ஜோடிகளுக்கு ஒரே நிறம்')}</h2>${lines([['Su', `${name('Su')}, ${name('Ma')}`, L('Red: the hot ones', 'சிவப்பு: வெப்பமானவர்கள்')], ['Mo', `${name('Mo')}, ${name('Ve')}`, L('White: the soft, bright ones', 'வெள்ளை: மென்மையான, ஒளிரும் இருவர்')], ['Me', name('Me'), L('Green, like fresh leaves', 'பச்சை, இளந்தளிர் போல')], ['Ju', name('Ju'), L('Yellow, like turmeric', 'மஞ்சள், மங்கலம் போல')], ['Sa', name('Sa'), L('Black or dark blue, the farthest and dimmest', 'கருப்பு, கருநீலம்; தொலைவில், மங்கலானவர்')], ['Ra', name('Ra'), L('Smoky, like a shadow', 'புகை நிறம், நிழல் போல')], ['Ke', name('Ke'), L('Many colours, like a flag; Ketu means flag', 'பல வண்ணம், கொடி போல; கேது என்றால் கொடி')]])}`, null, swatch),
+    grains: single(['Grains', 'தானியங்கள்'], ['The grain offered to each planet', 'ஒவ்வொரு கிரகத்துக்கும் உரிய தானியம்'], ['Tap the grain', 'தானியத்தைத் தொடுங்கள்'], k => P[k].grain,
+      () => `<h2>${L('Look at the colour', 'நிறத்தைப் பாருங்கள்')}</h2>${lines([['Su', name('Su'), L('Wheat, golden in the sun', 'கோதுமை, வெயிலில் பொன்னிறம்')], ['Mo', name('Mo'), L('Paddy: white rice, white moon', 'நெல்: வெள்ளை அரிசி, வெண்ணிலவு')], ['Ma', name('Ma'), L('Toor dal, reddish skin', 'துவரை, சிவந்த தோல்')], ['Me', name('Me'), L('Green gram for the green planet', 'பச்சைப்பயறு, பச்சைக் கிரகத்துக்கு')], ['Ju', name('Ju'), L('Chickpea, yellow like his cloth', 'கொண்டைக்கடலை, மஞ்சள் வஸ்திரம் போல')], ['Ve', name('Ve'), L('Mochai, a pale white bean', 'மொச்சை, வெளிர் நிறம்')], ['Sa', name('Sa'), L('Black sesame for the dark one', 'எள், கருமை நிறத்தவருக்கு')], ['Ra', name('Ra'), L('Ulundhu, black skin like a shadow', 'உளுந்து, நிழல் போல் கருந்தோல்')], ['Ke', name('Ke'), L('Kollu, the brown one left at the end', 'கொள்ளு, கடைசியில் மீதமிருக்கும் பழுப்பு')]])}`),
+    gems: single(['Gems', 'ரத்தினங்கள்'], ['The gem of each planet', 'ஒவ்வொரு கிரகத்துக்கும் உரிய ரத்தினம்'], ['Tap the gem', 'ரத்தினத்தைத் தொடுங்கள்'], k => P[k].gem,
+      () => `<h2>${L('The gem has the planet’s colour', 'ரத்தினத்துக்குக் கிரகத்தின் நிறம்')}</h2>${lines([['Su', name('Su'), L('Ruby, red', 'மாணிக்கம், சிவப்பு')], ['Mo', name('Mo'), L('Pearl, white and round like the moon', 'முத்து, நிலவு போல் வெண்மை, உருண்டை')], ['Ma', name('Ma'), L('Red coral', 'பவளம், சிவப்பு')], ['Me', name('Me'), L('Emerald, green', 'மரகதம், பச்சை')], ['Ju', name('Ju'), L('Yellow sapphire', 'புஷ்பராகம், மஞ்சள்')], ['Ve', name('Ve'), L('Diamond, bright and clear', 'வைரம், ஒளிரும் வெண்மை')], ['Sa', name('Sa'), L('Blue sapphire, dark blue', 'நீலம், கருநீலம்')], ['Ra', name('Ra'), L('Gomedhagam, smoky brown', 'கோமேதகம், புகைப் பழுப்பு')], ['Ke', name('Ke'), L('Cat’s eye, with a line like a tail', 'வைடூரியம், வால் போன்ற கோடு')]])}`),
+    people: single(['Persons and relations', 'உறவுகள்'], ['The person each planet stands for', 'ஒவ்வொரு கிரகமும் குறிக்கும் உறவு'], ['Tap the person', 'உறவைத் தொடுங்கள்'], k => RELATION[k],
+      () => `<h2>${L('Picture one family', 'ஒரு குடும்பத்தை நினையுங்கள்')}</h2>${lines([['Su', L('Suriyan is father', 'சூரியன், தந்தை'), L('The king of the house', 'வீட்டின் அரசன்')], ['Mo', L('Chandran is mother', 'சந்திரன், தாய்'), L('Soft light and care', 'குளிர்ந்த ஒளி, அன்பு')], ['Ma', L('Sevvai is brothers and sisters', 'செவ்வாய், உடன்பிறந்தோர்'), L('They fight, and they protect you', 'சண்டையும் போடுவார்கள், காப்பார்கள்')], ['Me', L('Budhan is maman', 'புதன், தாய்மாமன்'), L('The clever, joking uncle', 'புத்திசாலி, கேலி செய்யும் மாமா')], ['Ju', L('Guru is children', 'குரு, குழந்தைகள்'), L('The blessing of the family', 'குடும்பத்தின் ஆசி')], ['Ve', L('Sukran is wife or husband', 'சுக்கிரன், வாழ்க்கைத் துணை'), L('Love and marriage', 'காதலும் திருமணமும்')], ['Sa', L('Sani is workers and helpers', 'சனி, பணியாளர்கள்'), L('Hard work', 'கடின உழைப்பு')], ['Ra', L('Rahu is father’s parents', 'ராகு, தந்தைவழித் தாத்தா, பாட்டி'), L('The head: father’s side', 'தலை: தந்தை வழி')], ['Ke', L('Ketu is mother’s parents', 'கேது, தாய்வழித் தாத்தா, பாட்டி'), L('The tail: mother’s side', 'வால்: தாய் வழி')]])}<p class="note">${L('Books differ here. Some swap Rahu and Ketu, some give Sani the elder brother or sister, and in a woman’s chart Guru also stands for the husband.', 'நூல்களுக்கிடையே வேறுபாடு உண்டு. சிலர் ராகு, கேதுவை மாற்றிச் சொல்வர்; சிலர் சனியை மூத்த சகோதரராகச் சொல்வர்; பெண் ஜாதகத்தில் குரு கணவரையும் குறிப்பார்.')}</p>`)
+  });
+  const GROUPS = [[['Rasi', 'ராசி'], ['order', 'lords', 'rasinak']], [['Nakshatra', 'நட்சத்திரம்'], ['naklords']], [['Planets', 'கிரகங்கள்'], ['uchcham', 'days', 'colours', 'grains', 'gems', 'people']]];
   function learnPage() {
-    $('#main').innerHTML = `<div class="wrap page">${subTabs('learn')}<h1>${L('Learn', 'கற்போம்')}</h1><p class="soft">${L('One topic at a time. See the chart, then practise.', 'ஒரு நேரத்தில் ஒரு தலைப்பு. கட்டத்தைப் பாருங்கள், பிறகு பயிற்சி செய்யுங்கள்.')}</p><ul class="topics">${Object.entries(TOPIC).map(([id, t]) => { const d = store.get(id, {}), n = t.keys.filter(k => d[k]).length; return `<li><a href="#${id}"><span><b>${T(t.name)}</b><small>${T(t.about)}</small></span><em>${n} / ${t.keys.length}</em></a></li>`; }).join('')}</ul></div>`;
+    $('#main').innerHTML = `<div class="wrap page">${subTabs('learn')}<h1>${L('Learn', 'கற்போம்')}</h1><p class="soft">${L('One topic at a time. See it all, then practise.', 'ஒரு நேரத்தில் ஒரு தலைப்பு. முதலில் பாருங்கள், பிறகு பயிற்சி செய்யுங்கள்.')}</p>${GROUPS.map(([h, ids]) => `<h2 class="tgroup">${T(h)}</h2><ul class="topics">${ids.map(id => { const t = TOPIC[id], d = store.get(id, {}), n = t.keys.filter(k => d[k]).length; return `<li><a href="#${id}"><span><b>${T(t.name)}</b><small>${T(t.about)}</small></span><em>${n} / ${t.keys.length}</em></a></li>`; }).join('')}</ul>`).join('')}</div>`;
   }
   let dr = {};   // the topic on screen
+  const MODES = [['see', ['See all', 'எல்லாம் பார்']], ['try', ['Practise', 'பயிற்சி']]];
   const drillPage = id => () => {
     const t = TOPIC[id];
+    if (t.page) return t.page(id);
     if (dr.id !== id) dr = { id, t, mode: 'see', k: t.keys[0], found: [], miss: 0, slip: false, bad: null, told: null, wait: [] };
     dr.done = store.get(id, {});
     $('#main').innerHTML = `<div class="wrap page"><a class="back" href="#learn">‹ ${L('All topics', 'எல்லாத் தலைப்பும்')}</a><h1>${T(t.name)}</h1>
-      <div class="tabs ucmode" role="group">${[['see', ['See the chart', 'கட்டத்தைப் பார்']], ['try', ['Practise', 'பயிற்சி']]].map(([m, w]) => `<button class="tab" data-m2="${m}">${T(w)}</button>`).join('')}</div>
-      <div class="uc"><div><div class="ucpick"><select class="bare" id="ucsel" aria-label="${L('Planet', 'கிரகம்')}"></select></div>
-      <div class="ucb" id="ucb">${RASI.map((x, i) => `<button data-u="${i}" style="grid-area:${AREA[i]};--g:${Art.GLOW[lordOf(i)]}"><b>${T(x)}</b><span></span></button>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div>${t.line ? '<svg class="ucline" viewBox="0 0 100 100" aria-hidden="true"><line/></svg>' : ''}</div></div>
+      <div class="tabs ucmode" role="group">${MODES.map(([m, w]) => `<button class="tab" data-m2="${m}">${T(w)}</button>`).join('')}</div>
+      <div class="uc"><div><div class="ucpick"><select class="bare" id="ucsel" aria-label="${t.pick ? T(t.pick) : L('Planet', 'கிரகம்')}"></select></div>
+      ${t.tiles ? `<div class="tbox" id="ucb"><div class="tmid" id="ucmid" aria-live="polite"></div><div class="tb${t.small ? ' many' : ''}${t.rows ? ' rows' : ''}">${t.opts().map((x, i) => `<button data-u="${i}"><b>${x}</b><span></span></button>`).join('')}</div></div></div>` : `
+      <div class="ucb" id="ucb">${RASI.map((x, i) => `<button data-u="${i}" style="grid-area:${AREA[i]};--g:${Art.GLOW[lordOf(i)]}"><b>${T(x)}</b><span></span></button>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div>${t.line ? '<svg class="ucline" viewBox="0 0 100 100" aria-hidden="true"><line/></svg>' : ''}</div></div>`}
       <div class="ucside">${t.side()}</div></div></div>`;
     $$('[data-m2]').forEach(b => b.onclick = () => { if (b.dataset.m2 === 'try') drStart(drNext()); else { dr.mode = 'see'; drDraw(); } });
-    $('#ucsel').onchange = e => { if (dr.mode === 'try') drStart(e.target.value); else { dr.k = e.target.value; drDraw(); } };
+    $('#ucsel').onchange = e => { const v = t.num ? +e.target.value : e.target.value; if (dr.mode === 'try') drStart(v); else { dr.k = v; drDraw(); } };
     $$('[data-sw]').forEach(b => b.onclick = () => { dr.mode = 'see'; dr.k = b.dataset.sw; drDraw(); if (innerWidth < 1000) $('.ucmode').scrollIntoView({ block: 'start' }); });
     $$('[data-u]').forEach(b => b.onclick = () => drTap(+b.dataset.u));
     drDraw();
@@ -567,7 +615,7 @@
     if (due) return due.k;
     return t.keys.find(x => !done[x] && x !== k && !wait.some(w => w.k === x)) || wait.find(w => w.k !== k)?.k || wait[0]?.k || t.keys.find(x => !done[x]) || t.keys[(t.keys.indexOf(k) + 1) % t.keys.length];
   }
-  function drStart(k) { Object.assign(dr, { mode: 'try', k, found: [], miss: 0, slip: false, bad: null, told: null }); drDraw(); }
+  function drStart(k) { Object.assign(dr, { mode: 'try', k, found: [], miss: 0, slip: false, bad: null, told: null, mixed: $$('[data-u]').map(() => Math.floor(Math.random() * 1000)) }); drDraw(); }
   function drTap(i) {
     const { t, k } = dr, want = t.want(k);
     if (dr.mode === 'see') { const x = t.tags(i)[0]; if (x) { dr.k = x[1]; drDraw(); } return; }   // on the full chart, show that rasi's planet
@@ -584,30 +632,66 @@
     drDraw();
   }
   function drDraw() {
+    const nm = k => dr.t.label ? dr.t.label(k) : name(k), txt = i => dr.t.text ? dr.t.text(i) : T(RASI[i]);
     const { t, k, mode, found, done } = dr, see = mode === 'see', want = t.want(k), all = t.keys.length, n = t.keys.filter(x => done[x]).length, over = found.length === want.length, finished = n === all && !dr.wait.length;
     $$('[data-m2]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m2 === mode));
-    $('#ucsel').innerHTML = t.keys.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${name(x)}${done[x] ? ' ✓' : ''}</option>`).join('');
-    $('#ucb').style.setProperty('--p', Art.GLOW[k]);
+    $('#ucsel').innerHTML = t.keys.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${nm(x)}${done[x] ? ' ✓' : ''}</option>`).join('');
+    $('#ucb').style.setProperty('--p', t.glow ? t.glow(k) : Art.GLOW[k]);
+    $('.tb')?.classList.toggle('see', see);
     $$('[data-u]').forEach((b, i) => {
       const on = see ? want.includes(i) : found.includes(i);
-      b.className = (on ? t.lit(k, i) : '') + (dr.bad === i && !see ? ' bad' : '');
-      $('span', b).innerHTML = see ? t.tags(i).map(([m, x]) => `<i class="${m ? 'p' + m : ''}${x === k ? ' me' : ''}">${m ? mark(m) : ''}${name(x)}</i>`).join('') : on ? t.tag(k, i) : '';
+      if (t.mix) b.style.order = see ? '' : dr.mixed[i];   // a new order for each question, so the place gives nothing away
+      b.className = (on ? t.tiles ? 'isL' : t.lit(k, i) : '') + (dr.bad === i && !see ? ' bad' : '');
+      $('span', b).innerHTML = see ? t.tags(i).map(([m, x]) => `<i class="${m ? 'p' + m : ''}${x === k ? ' me' : ''}">${m ? mark(m) : ''}${nm(x)}</i>`).join('') : on && t.tag ? t.tag(k, i) : '';
     });
     if (t.line) {   // between the two opposite boxes
       const at = i => CELL[i].map(x => x * 25 + 12.5), line = $('.ucline line'), on = see || over;
       line.parentNode.classList.toggle('on', on);
       if (on) { const [y1, x1] = at(want[0]), [y2, x2] = at(want[1]); Object.entries({ x1, y1, x2, y2 }).forEach(([a, v]) => line.setAttribute(a, v)); }
     }
-    let mid = `${Art.big(k, 74)}<strong>${name(k)}</strong>`;
-    if (see || over) mid += t.fact(k);
+    let mid = `${t.pic ? t.pic(k, 74) : Art.big(k, 74)}<strong>${nm(k)}</strong>`;
+    if (see || over) mid += t.fact ? t.fact(k) : `<b>${want.map(txt).join(', ')}</b>`;
     if (!see && !over) {
-      const own = dr.bad === null ? null : t.whose(dr.bad, found.length), hint = dr.told !== null ? L(`It is ${T(RASI[dr.told])}.`, `சரியான விடை ${T(RASI[dr.told])}.`) : dr.bad === null ? '' : own && own !== k ? L(`That is ${name(own)}’s.`, `அது ${name(own)}-க்கு.`) : L('Not there. Try again.', 'அங்கே இல்லை. மீண்டும்.');
+      const own = dr.bad === null ? '' : (t.whose ? [t.whose(dr.bad, found.length)].filter(Boolean) : t.tags(dr.bad).map(x => x[1])).filter(x => x !== k).map(nm).join(L(' and ', ', ')), hint = dr.told !== null ? L(`It is ${txt(dr.told)}.`, `சரியான விடை ${txt(dr.told)}.`) : dr.bad === null ? '' : own ? L(`That is ${own}’s.`, `அது ${own}-க்கு.`) : L('Not there. Try again.', 'அங்கே இல்லை. மீண்டும்.');
       mid += `${hint ? `<em class="hint">${hint}</em>` : ''}<span class="q">${t.ask(k, want.length - found.length)}</span>`;
     }
+    if (!see && over && t.tiles && dr.told !== null) mid = mid.replace('</strong>', `</strong><em class="hint">${L('Remember this one', 'இதை நினைவில் வையுங்கள்')}</em>`);
     if (!see && over) mid += `<button class="go" id="ucgo">${finished ? L('Again', 'மீண்டும்') : L('Next', 'அடுத்து')}</button>`;
     if (!see && (!over || finished)) mid += `<small>${n === all ? L(`All ${all} known`, `${all}-ம் தெரியும்`) : L(`${n} of ${all} known`, `${all}-ல் ${n} தெரியும்`)}</small>`;
     $('#ucmid').innerHTML = mid;
     const go = $('#ucgo'); if (go) go.onclick = () => { if (finished) { dr.done = {}; store.set(dr.id, {}); } drStart(drNext()); };
+  }
+
+  /** Rasi order: fill the chart by tapping the names one after the other, from any starting rasi. */
+  let od = { mode: 'see', from: 0, n: 0, mix: [], miss: 0, slips: [], msg: '' };
+  function orderPage(id) {
+    const t = TOPIC[id];
+    $('#main').innerHTML = `<div class="wrap page"><a class="back" href="#learn">‹ ${L('All topics', 'எல்லாத் தலைப்பும்')}</a><h1>${T(t.name)}</h1><div class="tabs ucmode" role="group">${MODES.map(([m, w]) => `<button class="tab" data-m2="${m}">${T(w)}</button>`).join('')}</div>
+      <div class="uc"><div><div class="ucpick"><select class="bare" id="ucsel" aria-label="${L('Start from', 'தொடக்கம்')}">${RASI.map((x, i) => `<option value="${i}"${i === od.from ? ' selected' : ''}>${L(`Start from ${T(x)}`, `${T(x)} முதல்`)}</option>`).join('')}</select></div>
+      <div class="ucb flat" id="ucb">${RASI.map((x, i) => `<div class="obox" data-o="${i}" style="grid-area:${AREA[i]}"><i></i><b></b></div>`).join('')}<div class="ucmid" id="ucmid" aria-live="polite"></div></div><div class="nm" id="onm"></div></div>
+      <div class="ucside"><h2>${L('Say it in threes', 'மூன்று மூன்றாகச் சொல்லுங்கள்')}</h2><p>${L('Go clockwise. Every third rasi sits in a corner of the chart.', 'கடிகாரச் சுற்றில் செல்லுங்கள். ஒவ்வொரு மூன்றாவது ராசியும் கட்டத்தின் மூலையில் இருக்கும்.')}</p><ol class="threes">${[0, 3, 6, 9].map(i => `<li>${T(RASI[i])}, ${T(RASI[i + 1])}, <b>${T(RASI[i + 2])}</b></li>`).join('')}</ol><p class="note">${L('Then try starting from your own rasi. That is how the 7th or 8th from a rasi is counted, with the first one as 1.', 'பிறகு உங்கள் ராசியிலிருந்து தொடங்கிப் பாருங்கள். ஒரு ராசிக்கு 7-ஆம், 8-ஆம் இடம் எண்ணுவதும் இப்படியே; தொடங்கும் ராசியே 1.')}</p></div></div></div>`;
+    $$('[data-m2]').forEach(b => b.onclick = () => { od.mode = b.dataset.m2; orderNew(); });
+    $('#ucsel').onchange = e => { od.from = +e.target.value; orderNew(); };
+    orderNew();
+  }
+  function orderNew() { Object.assign(od, { n: 0, miss: 0, slips: [], msg: '', mix: ALL12.map(i => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]) }); orderDraw(); }
+  function orderTap(i) {
+    const want = (od.from + od.n) % 12;
+    if (i === want) { od.n++; od.miss = 0; od.msg = ''; }
+    else if (++od.miss > 1) { od.slips.push(want); od.n++; od.miss = 0; od.msg = L(`It was ${T(RASI[want])}.`, `சரியான விடை ${T(RASI[want])}.`); }
+    else { if (!od.slips.includes(want)) od.slips.push(want); od.msg = L(`Not ${T(RASI[i])}.`, `${T(RASI[i])} இல்லை.`); }
+    if (od.n === 12) { const d = store.get('order', {}); ALL12.forEach(x => { if (od.slips.includes(x)) delete d[x]; else d[x] = 1; }); store.set('order', d); }
+    orderDraw();
+  }
+  function orderDraw() {
+    const see = od.mode === 'see', over = od.n === 12;
+    $$('[data-m2]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m2 === od.mode));
+    $$('.obox').forEach((e, i) => { const at = (i - od.from + 12) % 12, on = see || at < od.n; e.className = 'obox' + (on ? ' on' : at === od.n ? ' next' : '') + (!see && od.slips.includes(i) && on ? ' slip' : ''); $('i', e).textContent = at + 1; $('b', e).textContent = on ? T(RASI[i]) : ''; });
+    $('#ucmid').innerHTML = see ? `<strong>${L('Clockwise', 'கடிகாரச் சுற்று')}</strong><span class="q">${L('1 to 12', '1 முதல் 12 வரை')}</span>` : over ? `<strong>${od.slips.length ? L(`${12 - od.slips.length} of 12`, `12-ல் ${12 - od.slips.length}`) : L('All 12 right', '12-ம் சரி')}</strong>${od.slips.length ? `<span class="q">${L('Look at the red boxes once', 'சிவப்புக் கட்டங்களை ஒருமுறை பாருங்கள்')}</span>` : ''}<button class="go" id="ucgo">${L('Again', 'மீண்டும்')}</button>`
+      : `<strong>${od.n + 1}</strong><span class="q">${L('Which rasi comes here?', 'இங்கே எந்த ராசி?')}</span>${od.msg ? `<em class="hint">${od.msg}</em>` : ''}`;
+    $('#onm').innerHTML = see || over ? '' : od.mix.map(i => `<button data-n2="${i}"${(i - od.from + 12) % 12 < od.n ? ' disabled' : ''}>${T(RASI[i])}</button>`).join('');
+    $$('[data-n2]').forEach(b => b.onclick = () => orderTap(+b.dataset.n2));
+    const go = $('#ucgo'); if (go) go.onclick = orderNew;
   }
 
   /* ---------- Drop-downs in the app's own style ----------
