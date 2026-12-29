@@ -9,7 +9,7 @@ See where the nine planets are at any moment, in both **Thirukanitha** and **Vak
 | Palan > The 12 rasis | The 12 rasi figures, each glowing in the colour of its lord. Tap one (here or on any chart) for its lord, nakshatras, planets and paarvai. |
 | Dasha | Birth date, time and place give rasi, nakshatra, lagnam and the 120-year dasha, bukthi and antaram, with rings for how much is over. |
 | Match | Choose a rasi for the girl and the boy: how well they match and why, how each should act, where they may fight, how today is for both, and heads-ups. Add nakshatras for the 10 porutham, or birth details for the running dasha. |
-| Planets | A card for each planet with a memory hook, four learning games (Feed the planet, Flip cards, Who am I, Memory pairs) for the facts you choose, and a quiz, plus friends and enemies with the stories behind them. |
+| Planets | A card for each planet and a quiz, plus friends and enemies with the stories behind them. |
 
 Tamil and English. Works on laptop and phone, and works offline after the first visit.
 
@@ -28,7 +28,6 @@ To publish: repository **Settings > Pages > Deploy from a branch > main, / (root
 - `js/data.js`: every word and traditional fact, in English and Tamil. Edit this to follow your family's tradition.
 - `js/words.js`: the readings on the Palan and Match pages, in English and Tamil
 - `js/reading.js`: the gocharam and porutham rules
-- `js/play.js`: the learning games and memory hooks
 - `js/art.js`: planets, rasi figures and dasha rings
 - `img/`: the nine planet pictures
 - `js/figures.js`: the 12 rasi figures
